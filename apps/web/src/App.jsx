@@ -1,9 +1,21 @@
 import { useEffect, useState } from 'react';
 import ConceptSearch from './ConceptSearch.jsx';
 import TerminologyAdmin from './TerminologyAdmin.jsx';
+import SignIn from './SignIn.jsx';
 
 export default function App() {
   const [health, setHealth] = useState('checking');
+
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    fetch('/api/auth/me')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => body && setUser(body.user))
+      .catch(() => {});
+  }, []);
+
+  const signOut = () => fetch('/api/auth/logout', { method: 'POST' }).finally(() => setUser(null));
 
   useEffect(() => {
     fetch('/api/health')
@@ -17,8 +29,13 @@ export default function App() {
       <h1>Vibe Rounds EMR</h1>
       <p>Demo data only. Not for clinical use.</p>
       <p>{health}</p>
-      <ConceptSearch />
-      <TerminologyAdmin />
+      {user ? (
+        <>
+          <p>{user.username} ({user.role}) <button type="button" onClick={signOut}>Sign out</button></p>
+          <ConceptSearch />
+          {user.role === 'admin' && <TerminologyAdmin />}
+        </>
+      ) : <SignIn onUser={setUser} />}
     </main>
   );
 }

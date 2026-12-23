@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { testDb, skip } = require('./test-db');
 const { createApp } = require('../src/app');
+const { createUser } = require('../src/auth/users');
 
 test('upload, load, replace and remove; a saved record does not change', { skip }, async (t) => {
   const pool = await testDb(t);
@@ -12,7 +13,14 @@ test('upload, load, replace and remove; a saved record does not change', { skip 
   const server = createApp({ pool, env: { EMR_TERMINOLOGY_DIR: dir } }).listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   t.after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
-  const base = `http://127.0.0.1:${server.address().port}/api/terminology`;
+  const root = `http://127.0.0.1:${server.address().port}/api`;
+  const base = `${root}/terminology`;
+  await createUser(pool, { username: 'boss', password: 'made-up-pass', role: 'admin' });
+  const login = await globalThis.fetch(`${root}/auth/login`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'boss', password: 'made-up-pass' })
+  });
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const fetch = (url, options = {}) => globalThis.fetch(url, { ...options, headers: { ...options.headers, cookie } });
   const upload = (name, body, type = 'application/octet-stream') =>
     fetch(`${base}/files?name=${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': type }, body });
   const load = async (body) => {

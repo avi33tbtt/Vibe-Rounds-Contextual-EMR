@@ -1,0 +1,85 @@
+// Sign-in with a session cookie, and role checks. Only the hash of a session token is stored.
+const express = require('express');
+const crypto = require('node:crypto');
+const { checkPassword, hashPassword } = require('./password');
+const { audit } = require('./audit');
+
+const COOKIE = 'emr_session';
+const HOURS = 12;
+const MAX_FAILS = 5;
+const LOCK_MINUTES = 15;
+
+const digest = (token) => crypto.createHash('sha256').update(token).digest('hex');
+const readToken = (req) => new RegExp(`(?:^|;\\s*)${COOKIE}=([A-Za-z0-9_-]+)`).exec(req.headers.cookie || '')?.[1];
+
+// no role given means any signed-in user
+function requireUser(pool, ...roles) {
+  return async (req, res, next) => {
+    const token = readToken(req);
+    const user = token && (await pool.query(
+      `select u.id, u.username, u.role from session s join app_user u on u.id = s.user_id
+       where s.token_hash = $1 and s.expires_at > now() and u.active`,
+      [digest(token)]
+    )).rows[0];
+    if (!user) return res.status(401).json({ error: 'Sign in first.' });
+    if (roles.length && !roles.includes(user.role)) {
+      await audit(pool, user, 'access.denied', { method: req.method, path: req.originalUrl.split('?')[0] });
+      return res.status(403).json({ error: 'Your role does not allow this.' });
+    }
+    req.user = user;
+    next();
+  };
+}
+
+function authRoutes(pool, env = process.env) {
+  const router = express.Router();
+  // used for unknown names, so they take as long as a wrong password
+  const dummy = hashPassword(crypto.randomBytes(16).toString('hex'));
+  const cookie = { httpOnly: true, sameSite: 'strict', secure: env.EMR_SECURE_COOKIE === 'on', path: '/api' };
+
+  router.post('/login', express.json({ limit: '2kb' }), async (req, res) => {
+    const { username, password } = req.body || {};
+    if (typeof username !== 'string' || typeof password !== 'string' || password.length > 200) {
+      return res.status(400).json({ error: 'Send a user name and password.' });
+    }
+    const name = username.trim().toLowerCase().slice(0, 40);
+    const user = (await pool.query(
+      'select id, username, role, active, password_hash, locked_until > now() as locked from app_user where username = $1',
+      [name]
+    )).rows[0];
+    const right = await checkPassword(password, user ? user.password_hash : await dummy);
+    if (!user || !user.active || user.locked || !right) {
+      if (user && !user.locked) {
+        await pool.query(
+          `update app_user set
+             locked_until = case when failed_count + 1 >= $2 then now() + make_interval(mins => $3) else null end,
+             failed_count = case when failed_count + 1 >= $2 then 0 else failed_count + 1 end
+           where id = $1`,
+          [user.id, MAX_FAILS, LOCK_MINUTES]
+        );
+      }
+      await audit(pool, user || { username: name }, 'login.failed');
+      // the same answer for every reason
+      return res.status(401).json({ error: 'Sign-in failed.' });
+    }
+    const token = crypto.randomBytes(32).toString('base64url');
+    await pool.query('update app_user set failed_count = 0, locked_until = null where id = $1', [user.id]);
+    await pool.query('delete from session where expires_at <= now()');
+    await pool.query('insert into session values ($1, $2, now() + make_interval(hours => $3))', [digest(token), user.id, HOURS]);
+    await audit(pool, user, 'login');
+    res.cookie(COOKIE, token, { ...cookie, maxAge: HOURS * 3600 * 1000 });
+    res.json({ user: { username: user.username, role: user.role } });
+  });
+
+  router.get('/me', requireUser(pool), (req, res) => res.json({ user: { username: req.user.username, role: req.user.role } }));
+
+  router.post('/logout', requireUser(pool), async (req, res) => {
+    await pool.query('delete from session where token_hash = $1', [digest(readToken(req))]);
+    await audit(pool, req.user, 'logout');
+    res.clearCookie(COOKIE, cookie).status(204).end();
+  });
+
+  return router;
+}
+
+module.exports = { authRoutes, requireUser };

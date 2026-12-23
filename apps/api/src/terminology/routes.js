@@ -10,6 +10,7 @@ const { bad, terminologyDir, resolveInside, readLines } = require('./files');
 const { TYPES, detectType } = require('./formats');
 const { loadFile } = require('./load');
 const { loadFromBundle } = require('./from-data');
+const { audit } = require('../auth/audit');
 
 const NAME_OK = /^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(txt|csv|rrf|json)(\.gz)?$/i;
 const BUNDLE = 'fhir-bundle';
@@ -69,7 +70,9 @@ function terminologyRoutes(pool, env = process.env) {
   });
 
   router.post('/files', async (req, res) => {
-    res.status(201).json(await receive(req, String(req.query.name || ''), env));
+    const saved = await receive(req, String(req.query.name || ''), env);
+    await audit(pool, req.user, 'terminology.upload', saved);
+    res.status(201).json(saved);
   });
 
   router.get('/sources', async (_req, res) => {
@@ -84,14 +87,15 @@ function terminologyRoutes(pool, env = process.env) {
   router.delete('/sources/:id', async (req, res) => {
     if (job?.status === 'running') throw bad('Wait for the running load to finish.', 409);
     if (!/^\d{1,9}$/.test(req.params.id)) throw bad('No such release.', 404);
-    const { rowCount } = await pool.query('delete from concept_source where id = $1', [req.params.id]);
-    if (!rowCount) throw bad('No such release.', 404);
+    const { rows } = await pool.query('delete from concept_source where id = $1 returning name, release', [req.params.id]);
+    if (!rows.length) throw bad('No such release.', 404);
+    await audit(pool, req.user, 'terminology.remove', rows[0]);
     res.status(204).end();
   });
 
   router.get('/job', (_req, res) => res.json({ job }));
 
-  router.post('/load', express.json({ limit: '10kb' }), (req, res) => {
+  router.post('/load', express.json({ limit: '10kb' }), async (req, res) => {
     const body = req.body;
     if (!body) throw bad('Send JSON.', 415);
     if (job?.status === 'running') throw bad('Another load is still running.', 409);
@@ -99,6 +103,8 @@ function terminologyRoutes(pool, env = process.env) {
     options.replace = body.replace === true;
     const current = { file: options.file, type: options.type, status: 'running', error: null, result: null };
     job = current;
+    const { file, type, replace } = options;
+    await audit(pool, req.user, 'terminology.load', { file, type, replace });
     const work = options.type === BUNDLE ? loadFromBundle(pool, options.file, env) : loadFile(pool, options, env);
     work.then(
       (result) => Object.assign(current, { status: 'done', result }),

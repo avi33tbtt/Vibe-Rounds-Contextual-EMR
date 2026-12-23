@@ -2,6 +2,7 @@ const express = require('express');
 const { searchConcepts } = require('./concepts');
 const { terminologyRoutes } = require('./terminology/routes');
 const { searchOnline } = require('./terminology/online');
+const { authRoutes, requireUser } = require('./auth/routes');
 
 function createApp({ pool, env = process.env } = {}) {
   const app = express();
@@ -13,8 +14,18 @@ function createApp({ pool, env = process.env } = {}) {
     res.json({ status: 'ok', db });
   });
 
+  // everything below needs a signed-in user; without a database there are no users
+  if (pool) {
+    app.use('/api/auth', authRoutes(pool, env));
+    app.use('/api/concepts', requireUser(pool));
+    app.use('/api/terminology', requireUser(pool, 'admin'), terminologyRoutes(pool, env));
+  } else {
+    app.use(['/api/auth', '/api/concepts', '/api/terminology'], (_req, res) => {
+      res.status(503).json({ error: 'database not configured' });
+    });
+  }
+
   app.get('/api/concepts', async (req, res) => {
-    if (!pool) return res.status(503).json({ error: 'database not configured' });
     const { q, system, category, limit } = req.query;
     if ([q, system, category, limit].some((v) => v !== undefined && typeof v !== 'string')) {
       return res.status(400).json({ error: 'each parameter may be given once' });
@@ -30,8 +41,6 @@ function createApp({ pool, env = process.env } = {}) {
     }
     res.json(await searchOnline({ q, system }, { env }));
   });
-
-  if (pool) app.use('/api/terminology', terminologyRoutes(pool, env));
 
   // never send database details to the client
   app.use((err, req, res, _next) => {

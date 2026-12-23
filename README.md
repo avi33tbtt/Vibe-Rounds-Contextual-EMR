@@ -1,6 +1,6 @@
 # Vibe Rounds Contextual EMR
 
-**Demo data only. Not yet for clinical use.** Early build: forms format and terminology search only.
+**Demo data only. Not yet for clinical use.** Early build: forms format, terminology, sign-in and clinical tables.
 
 A complete EMR (front desk to billing) with contextual entry forms, a patient PHR app, and a feed to the Vibe Rounds analytics apps.
 
@@ -18,6 +18,7 @@ npm run load:demo   # creates the tables and loads the demo codes
 # optional, real files you hold a licence for (put them in terminology-files/ or EMR_TERMINOLOGY_DIR):
 # npm run load:file -- --file Loinc.csv --type loinc --release 2.x --licence "..."
 # optional online suggestions from public test servers (sends the typed search text): export EMR_ONLINE_TERMINOLOGY=on
+EMR_PASSWORD='choose-10-or-more' npm run create:user -- admin admin   # roles: admin, doctor, nurse, frontdesk
 npm run dev         # API on :3000, web on http://localhost:5173
 ```
 

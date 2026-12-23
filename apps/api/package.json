@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node src/server.js",
     "migrate": "node src/migrate.js",
+    "create:user": "node src/auth/users.js",
     "load:demo": "node src/load-demo.js",
     "load:file": "node src/terminology/load.js"
   },
