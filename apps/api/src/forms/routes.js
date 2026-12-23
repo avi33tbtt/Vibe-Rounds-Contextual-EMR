@@ -3,12 +3,23 @@ const { importForm, COLUMNS } = require('./import');
 const { requireUser } = require('../auth/routes');
 const { bad } = require('../records/values');
 
+async function findForm(db, formId, version) {
+  const { rows } = await db.query('select id, body from form_definition where form_id = $1 and version = $2', [String(formId), String(version)]);
+  if (!rows.length) throw bad('No such form.', 404);
+  return rows[0];
+}
+
 function formRoutes(pool) {
   const router = express.Router();
 
   router.get('/', async (_req, res) => {
     const { rows } = await pool.query(`select ${COLUMNS} from form_definition order by form_id, id desc`);
     res.json({ forms: rows });
+  });
+
+  router.get('/:formId/:version', async (req, res) => {
+    const form = await findForm(pool, req.params.formId, req.params.version);
+    res.json({ form: JSON.parse(form.body) });
   });
 
   // the file travels as a string, so the checksum is taken over exactly what was sent
@@ -22,4 +33,4 @@ function formRoutes(pool) {
   return router;
 }
 
-module.exports = { formRoutes };
+module.exports = { formRoutes, findForm };

@@ -39,3 +39,12 @@ test('a form is imported with version and checksum; a bad file changes nothing',
   assert.equal((await doctor('/forms')).body.forms.length, 2);
   assert.equal((await doctor('/forms', { text })).status, 403);
 });
+
+test('a doctor reads one imported version of a form', { skip }, async (t) => {
+  const { signIn } = await testApp(t);
+  await (await signIn('admin'))('/forms', { text });
+  const doctor = await signIn('doctor');
+  const got = await doctor('/forms/dm2-monitoring/0.1.0');
+  assert.deepEqual(got.body.form, JSON.parse(text));
+  assert.equal((await doctor('/forms/dm2-monitoring/9.9.9')).status, 404);
+});
