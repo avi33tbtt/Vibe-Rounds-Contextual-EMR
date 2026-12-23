@@ -7,6 +7,7 @@ import Export from './Export.jsx';
 import SignIn from './SignIn.jsx';
 import AccessAdmin from './AccessAdmin.jsx';
 import Emergency from './Emergency.jsx';
+import Reports from './Reports.jsx';
 import FacilityAdmin from './FacilityAdmin.jsx';
 
 export default function App() {
@@ -54,6 +55,7 @@ export default function App() {
             <Patients role={user.role} username={user.username} off={off} />
             <ConceptSearch />
             {['admin', 'doctor'].includes(user.role) && !off.includes('export') && <Export />}
+            {['admin', 'doctor'].includes(user.role) && !off.includes('reports') && <Reports />}
             {user.role === 'admin' && <><FacilityAdmin onChange={loadMe} /><AccessAdmin /><FormImport /><TerminologyAdmin /></>}
           </>
         ) : <SignIn onUser={loadMe} />}
