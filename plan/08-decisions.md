@@ -22,4 +22,5 @@ Product scope: [09-product](09-product.md).
 | Country pack | Not yet answered. E9 was built generic (2026-12-23); owner to name the country |
 | Deployment | One facility per install, on a local server or private cloud |
 | Patient-entered values in exports | Included, marked. The apps do not yet filter on the mark |
+| Encryption at rest (E15.1) | Full-disk encryption on the database server (LUKS or BitLocker), checked at install. Only two-step secrets are encrypted by the app |
 | Patient sign-in | Invite link plus password; no SMS at first |

@@ -4,6 +4,7 @@ import TerminologyAdmin from './TerminologyAdmin.jsx';
 import FormImport from './FormImport.jsx';
 import Patients from './Patients.jsx';
 import Export from './Export.jsx';
+import TwoStep from './TwoStep.jsx';
 import SignIn from './SignIn.jsx';
 import AccessAdmin from './AccessAdmin.jsx';
 import Emergency from './Emergency.jsx';
@@ -52,6 +53,7 @@ export default function App() {
       <main>
         {user ? (
           <>
+            {!user.mfaOn && <TwoStep onDone={loadMe} />}
             {denied.length > 0 && <Emergency denied={denied} onChange={loadMe} />}
             <Patients role={user.role} username={user.username} off={off} />
             <ConceptSearch />

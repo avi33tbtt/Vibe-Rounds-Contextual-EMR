@@ -3,12 +3,16 @@ const express = require('express');
 const crypto = require('node:crypto');
 const { checkPassword, hashPassword } = require('./password');
 const { audit } = require('./audit');
+const { open } = require('./crypt');
+const { matchStep } = require('./totp');
+const { mfaRoutes } = require('./mfa');
 const { MODULES, areaOf, moduleOff } = require('../admin/areas');
 
 const COOKIE = 'emr_session';
 const HOURS = 12;
 const MAX_FAILS = 5;
 const LOCK_MINUTES = 15;
+const IDLE_MINUTES = 30;
 
 const digest = (token) => crypto.createHash('sha256').update(token).digest('hex');
 const readToken = (req) => new RegExp(`(?:^|;\\s*)${COOKIE}=([A-Za-z0-9_-]+)`).exec(req.headers.cookie || '')?.[1];
@@ -18,11 +22,17 @@ function requireUser(pool, ...roles) {
   return async (req, res, next) => {
     const token = readToken(req);
     const user = token && (await pool.query(
-      `select u.id, u.username, u.role from session s join app_user u on u.id = s.user_id
-       where s.token_hash = $1 and s.expires_at > now() and u.active`,
-      [digest(token)]
+      `update session s set last_seen = now() from app_user u
+       where u.id = s.user_id and s.token_hash = $1 and s.expires_at > now()
+         and s.last_seen > now() - make_interval(mins => $2) and u.active
+       returning u.id, u.username, u.role, u.mfa_on as "mfaOn"`,
+      [digest(token), IDLE_MINUTES]
     )).rows[0];
     if (!user) return res.status(401).json({ error: 'Sign in first.' });
+    // when the install requires two steps, an account without them can only sign in, set them up and sign out
+    if (process.env.EMR_REQUIRE_MFA === 'on' && !user.mfaOn && !req.originalUrl.startsWith('/api/auth/')) {
+      return res.status(403).json({ error: 'Turn on two-step sign-in first.' });
+    }
     const area = areaOf(req.originalUrl);
     if (MODULES.includes(area) && await moduleOff(pool, area)) return res.status(403).json({ error: 'This module is switched off.' });
     if (roles.length && !roles.includes(user.role)) {
@@ -57,11 +67,20 @@ function authRoutes(pool, env = process.env) {
     }
     const name = username.trim().toLowerCase().slice(0, 40);
     const user = (await pool.query(
-      'select id, username, role, active, password_hash, locked_until > now() as locked from app_user where username = $1',
+      'select id, username, role, active, password_hash, mfa_on, mfa_secret, mfa_step, locked_until > now() as locked from app_user where username = $1',
       [name]
     )).rows[0];
     const right = await checkPassword(password, user ? user.password_hash : await dummy);
-    if (!user || !user.active || user.locked || !right) {
+    let step = 0;
+    const usable = user && user.active && !user.locked && right;
+    if (usable && user.mfa_on) {
+      // asking for the code is not a failure; a wrong one counts like a wrong password
+      if (!req.body.code) return res.status(401).json({ error: 'Enter the code from your authenticator app.', code: true });
+      step = matchStep(open(user.mfa_secret, env), req.body.code, Number(user.mfa_step));
+      // one winner when the same code arrives twice
+      if (step && !(await pool.query('update app_user set mfa_step = $2 where id = $1 and mfa_step < $2', [user.id, step])).rowCount) step = 0;
+    }
+    if (!usable || (user.mfa_on && !step)) {
       if (user && !user.locked) {
         await pool.query(
           `update app_user set
@@ -78,14 +97,16 @@ function authRoutes(pool, env = process.env) {
     const token = crypto.randomBytes(32).toString('base64url');
     await pool.query('update app_user set failed_count = 0, locked_until = null where id = $1', [user.id]);
     await pool.query('delete from session where expires_at <= now()');
-    await pool.query('insert into session values ($1, $2, now() + make_interval(hours => $3))', [digest(token), user.id, HOURS]);
+    await pool.query('insert into session (token_hash, user_id, expires_at) values ($1, $2, now() + make_interval(hours => $3))', [digest(token), user.id, HOURS]);
     await audit(pool, user, 'login');
     res.cookie(COOKIE, token, { ...cookie, maxAge: HOURS * 3600 * 1000 });
     res.json({ user: { username: user.username, role: user.role } });
   });
 
+  router.use('/mfa', requireUser(pool), mfaRoutes(pool, env));
+
   router.get('/me', requireUser(pool), async (req, res) => res.json({
-    user: { username: req.user.username, role: req.user.role },
+    user: { username: req.user.username, role: req.user.role, mfaOn: req.user.mfaOn },
     off: (await pool.query('select module from module_off')).rows.map((r) => r.module),
     denied: await require('../admin/permissions').deniedAreas(pool, req.user)
   }));

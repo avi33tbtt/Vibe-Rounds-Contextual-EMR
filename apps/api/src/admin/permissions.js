@@ -57,7 +57,7 @@ function accessRoutes(pool) {
       roles: EDITABLE,
       areas: AREAS,
       denied: (await pool.query('select role, area from role_deny order by role, area')).rows,
-      users: (await pool.query('select id, username, role, active from app_user order by username')).rows,
+      users: (await pool.query('select id, username, role, active, mfa_on as "mfaOn" from app_user order by username')).rows,
       emergencies: (await pool.query(
         `select e.id, u.username, e.area, e.reason, e.at, e.expires_at as "expiresAt",
            r.username as "reviewedBy", e.review_note as note
@@ -86,17 +86,18 @@ function accessRoutes(pool) {
 
   router.post('/users/:userId', async (req, res) => {
     const id = number(req.params.userId);
-    const { role, active } = req.body || {};
+    const { role, active, resetMfa } = req.body || {};
     if (role !== undefined && !ROLES.includes(role)) throw bad(`A role is one of: ${ROLES.join(', ')}.`);
     if (active !== undefined && typeof active !== 'boolean') throw bad('Active is true or false.');
     if (id === req.user.id) throw bad('Another admin must change your own account.');
     const done = await pool.query(
-      'update app_user set role = coalesce($2, role), active = coalesce($3, active) where id = $1',
-      [id, role ?? null, active ?? null]
+      `update app_user set role = coalesce($2, role), active = coalesce($3, active),
+         mfa_on = mfa_on and not $4, mfa_secret = case when $4 then null else mfa_secret end where id = $1`,
+      [id, role ?? null, active ?? null, resetMfa === true]
     );
     if (!done.rowCount) throw bad('No such user.', 404);
     await pool.query('delete from session where user_id = $1', [id]);
-    await audit(pool, req.user, 'user.change', { id, role, active });
+    await audit(pool, req.user, 'user.change', { id, role, active, resetMfa });
     res.json({ id });
   });
 

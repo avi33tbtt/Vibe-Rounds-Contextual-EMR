@@ -23,6 +23,9 @@ A passing test is not an independent security review; that is E15.2.
 | Attached files open only for doctor and nurse, only under their own patient, and each read is logged; the type is read from the content (PDF, PNG, JPEG) | `documents` |
 | Orders, lab worklist and critical results are for doctor and nurse only; only a doctor orders, verifies and acknowledges; order history and critical alerts cannot be removed | `orders`, `worklist`, `results`, `critical`, `imaging` |
 | A server error does not send database details | `security` |
+| Two-step sign-in (TOTP): a code works once; the secret is stored encrypted with `EMR_DATA_KEY` | `mfa` |
+| A staff session ends after 30 idle minutes, and after 12 hours at most | `mfa`, `security` |
+| HTTPS with TLS 1.2 or later when a certificate is set; plain HTTP only on this machine | `mfa` |
 | Terminology files are read only from the terminology folder | `load-file` |
 | A Marketplace form whose checksum differs is refused | `marketplace` |
 
@@ -30,6 +33,8 @@ A passing test is not an independent security review; that is E15.2.
 
 None of this is done or checked by the code.
 
-- Put HTTPS in front, keep the API on 127.0.0.1 and set `EMR_SECURE_COOKIE=on`.
+- Serve HTTPS (`EMR_TLS_CERT` and `EMR_TLS_KEY`, or a proxy in front of 127.0.0.1) and set `EMR_SECURE_COOKIE=on`.
+- Set `EMR_DATA_KEY` (`openssl rand -base64 32`), keep a copy off the server, and set `EMR_REQUIRE_MFA=on`.
+- Patient tables are **not** encrypted by the application. Turn on disk encryption on the database server.
 - Encrypt the disk and the backups. Limit who can reach the database and the server.
 - A database administrator can change anything, including the audit log.

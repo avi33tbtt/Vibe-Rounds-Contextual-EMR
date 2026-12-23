@@ -42,6 +42,7 @@ export default function AccessAdmin() {
               {ROLES.map((r) => <option key={r}>{r}</option>)}
             </select>{' '}
             <button type="button" onClick={() => send(`/access/users/${u.id}`, { active: !u.active })}>{u.active ? 'Disable' : 'Enable'}</button>
+            {u.mfaOn && <button type="button" onClick={() => send(`/access/users/${u.id}`, { resetMfa: true })}>Reset two-step</button>}
           </li>
         ))}
       </ul>
