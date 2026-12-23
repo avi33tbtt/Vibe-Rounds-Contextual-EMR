@@ -128,4 +128,4 @@ function prescriptionRoutes(pool, env = process.env) {
   return router;
 }
 
-module.exports = { prescriptionRoutes, create };
+module.exports = { prescriptionRoutes, create, accept };

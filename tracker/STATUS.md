@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** E12  
-**Next task:** E12.3  
+**Next task:** E12.4  
 **Blocked:** none
 
 Work the phases in the order listed, not by number.
@@ -20,7 +20,7 @@ Work the phases in the order listed, not by number.
 | [E9](E9.md) | Front desk | 4/4 |
 | [E10](E10.md) | Consultation and prescribing | 5/5 |
 | [E11](E11.md) | Orders and results | 5/5 |
-| [E12](E12.md) | Inpatient | 2/4 |
+| [E12](E12.md) | Inpatient | 3/4 |
 | [E13](E13.md) | Billing and pharmacy | 0/4 |
 | [E14](E14.md) | Administration and reports | 0/4 |
 | [E15](E15.md) | Production hardening | 0/5 |
