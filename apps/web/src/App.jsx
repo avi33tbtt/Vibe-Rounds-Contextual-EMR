@@ -35,7 +35,7 @@ export default function App() {
       {user ? (
         <>
           <p>{user.username} ({user.role}) <button type="button" onClick={signOut}>Sign out</button></p>
-          <Patients role={user.role} />
+          <Patients role={user.role} username={user.username} />
           <ConceptSearch />
           {['admin', 'doctor'].includes(user.role) && <Export />}
           {user.role === 'admin' && <><FormImport /><TerminologyAdmin /></>}
