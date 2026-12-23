@@ -1,0 +1,2 @@
+{ "method": "GET", "path": "/api/patient/tasks", "auth": false, "status": 401,
+  "response": { "error": "Sign in first." } }

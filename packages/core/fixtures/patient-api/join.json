@@ -1,0 +1,3 @@
+{ "method": "POST", "path": "/api/patient/join", "auth": false, "status": 201,
+  "request": { "code": "<invite code>", "username": "demo-patient", "password": "made-up-pass" },
+  "response": { "token": "<token>", "expiresInSeconds": 43200 } }

@@ -1,0 +1,6 @@
+{ "method": "GET", "path": "/api/patient/tasks", "auth": true, "status": 200,
+  "response": { "tasks": [
+    { "assignmentId": 1, "formId": "dm2-monitoring", "version": "0.1.0", "formTitle": "Type 2 diabetes monitoring",
+      "frequency": "daily", "start": "2026-01-01", "end": null,
+      "field": { "id": "fpg", "label": "Fasting glucose", "type": "decimal", "unit": "mg/dL", "code": { "system": "http://loinc.org", "code": "1558-6" } } }
+  ] } }

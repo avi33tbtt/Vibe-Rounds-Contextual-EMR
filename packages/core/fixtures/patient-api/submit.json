@@ -1,0 +1,9 @@
+{ "method": "POST", "path": "/api/patient/submit", "auth": true, "status": 200,
+  "request": { "channel": "phr", "entries": [
+    { "id": "fixture-entry-0001", "assignmentId": 1, "value": 110, "unit": "mg/dL", "effective": "2026-12-01T07:30:00+05:45" },
+    { "id": "fixture-entry-0002", "assignmentId": 999999, "value": 1, "effective": "2026-12-01" }
+  ] },
+  "response": { "results": [
+    { "id": "fixture-entry-0001", "status": "saved" },
+    { "id": "fixture-entry-0002", "status": "rejected", "reason": "No such task." }
+  ] } }

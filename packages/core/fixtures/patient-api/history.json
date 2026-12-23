@@ -1,0 +1,5 @@
+{ "method": "GET", "path": "/api/patient/history", "auth": true, "status": 200,
+  "response": { "entries": [
+    { "id": "fixture-entry-0001", "assignmentId": 1, "channel": "phr", "value": 110, "unit": "mg/dL",
+      "effective": "2026-12-01T01:45:00Z", "label": "Fasting glucose", "enteredInError": false }
+  ] } }
