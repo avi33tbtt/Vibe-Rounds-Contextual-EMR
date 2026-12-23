@@ -40,3 +40,11 @@ One facility per install. No load test has been run. Restore was tried once on o
 - There is no laboratory role, and the doctor who entered a result may also verify it.
 - A verified lab result has no correction screen of its own; mark the observation entered-in-error under records.
 - The critical inbox is shared by all doctors and nurses. Nothing is sent by message or phone.
+
+## Inpatient (E12)
+
+- There are no dose times or reminders. A dose nobody records is not reported as missed.
+- A wrong administration entry cannot be changed or struck out.
+- A second "given" for the same order within 30 minutes is refused.
+- A patient can be discharged with open orders or critical results, after the doctor has been shown them.
+- Days on the fluid chart follow the server's time zone, or `EMR_TIME_ZONE`.

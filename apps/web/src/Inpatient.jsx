@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 import BedSetup from './BedSetup.jsx';
 import Stay from './Stay.jsx';
+import Summaries from './Summaries.jsx';
 
 export default function Inpatient({ role, patient, onOpen }) {
   const clinical = role !== 'admin';
@@ -58,10 +59,11 @@ export default function Inpatient({ role, patient, onOpen }) {
             {a.ward} {a.bed}: <button type="button" onClick={() => onOpen(a.patientId)}>{a.name}</button> {a.mrn}, {a.reason}{' '}
             <button type="button" onClick={() => setStay(stay === a.id ? null : a.id)}>Chart</button>
             <label>Move to <select value="" onChange={transfer(a.id)}><option value="">choose</option>{bedOptions}</select></label>
-            {stay === a.id && <Stay admission={a} role={role} />}
+            {stay === a.id && <Stay admission={a} role={role} onDischarged={() => { setStay(null); load(); }} />}
           </li>
         ))}
       </ul>
+      {clinical && patient && <Summaries key={`${patient.id}|${admissions.length}`} patient={patient} />}
       {clinical && !admissions.length && <p>No one is admitted.</p>}
     </section>
   );
