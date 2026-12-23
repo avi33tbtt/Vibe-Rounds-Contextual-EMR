@@ -5,7 +5,7 @@ const { audit } = require('../auth/audit');
 
 // table -> its key column. Table names here are fixed text, never request text.
 const CLINICAL = ['encounter', 'observation', 'diagnosis', 'procedure', 'immunization', 'medication', 'allergy'];
-const MOVES = { ...Object.fromEntries(CLINICAL.map((t) => [t, 'fhir_resource_id'])), form_response: 'id', assignment: 'id', patient_entry: 'entry_id', appointment: 'id', queue_token: 'id', visit_note: 'id', prescription: 'id', attachment: 'id', letter: 'id', clinical_order: 'id', admission: 'id', charge: 'id', invoice: 'id' };
+const MOVES = { ...Object.fromEntries(CLINICAL.map((t) => [t, 'fhir_resource_id'])), form_response: 'id', assignment: 'id', patient_entry: 'entry_id', appointment: 'id', queue_token: 'id', visit_note: 'id', prescription: 'id', attachment: 'id', letter: 'id', clinical_order: 'id', admission: 'id', charge: 'id', invoice: 'id', policy: 'id' };
 
 async function transaction(pool, work) {
   const client = await pool.connect();

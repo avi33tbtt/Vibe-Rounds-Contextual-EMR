@@ -7,6 +7,7 @@ const { requireUser } = require('../auth/routes');
 const { audit } = require('../auth/audit');
 const { number } = require('../orders/state');
 const { moneyRoutes } = require('./money');
+const { claimRoutes } = require('./claims');
 
 // by code when both have one, otherwise by the name as written
 const MATCH = `p.active and ((o.code is not null and p.system = o.system and p.code = o.code) or (p.code is null and lower(p.name) = lower(o.display)))`;
@@ -39,7 +40,7 @@ async function account(db, patientId) {
   return { charges, unpriced, total };
 }
 
-function billingRoutes(pool) {
+function billingRoutes(pool, env) {
   const router = express.Router();
   router.use(express.json({ limit: '4kb' }));
   const admin = requireUser(pool, 'admin');
@@ -95,6 +96,7 @@ function billingRoutes(pool) {
   });
 
   moneyRoutes(router, pool);
+  claimRoutes(router, pool, env);
 
   return router;
 }

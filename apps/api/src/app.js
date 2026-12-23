@@ -66,7 +66,7 @@ function createApp({ pool, env = process.env } = {}) {
     app.use('/api/critical', requireUser(pool, 'doctor', 'nurse'), criticalRoutes(pool));
     app.use('/api/wards', requireUser(pool, 'admin', 'doctor', 'nurse'), wardRoutes(pool));
     app.use('/api/inpatient', requireUser(pool, 'doctor', 'nurse'), inpatientRoutes(pool, env));
-    app.use('/api/billing', requireUser(pool, 'admin', 'frontdesk'), billingRoutes(pool));
+    app.use('/api/billing', requireUser(pool, 'admin', 'frontdesk'), billingRoutes(pool, env));
     app.use('/api/merges', requireUser(pool, 'admin', 'doctor'), mergeRoutes(pool));
     app.use('/api/appointments', requireUser(pool), appointmentRoutes(pool));
     app.use('/api/visit-templates', requireUser(pool), templateRoutes(pool));
