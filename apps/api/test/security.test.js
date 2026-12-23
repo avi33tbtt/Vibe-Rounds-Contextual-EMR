@@ -12,7 +12,7 @@ test('every staff path needs a staff sign-in', { skip }, async (t) => {
   const base = `/patients/${person.id}`;
   const url = `http://127.0.0.1:${server.address().port}/api`;
   const paths = ['/patients?q=ab', base, `${base}/records/diagnosis`, `${base}/responses`, `${base}/offers`, `${base}/recent`,
-    `${base}/reported`, `${base}/assignments`, `${base}/invite`, `${base}/trends/a/1`, '/forms', '/concepts?q=ab', '/terminology/sources'];
+    `${base}/reported`, `${base}/assignments`, `${base}/invite`, `${base}/trends/a/1`, '/forms', '/queue', '/concepts?q=ab', '/terminology/sources'];
   for (const path of paths) {
     assert.equal((await fetch(url + path)).status, 401, path);
     // a patient token is not a staff sign-in

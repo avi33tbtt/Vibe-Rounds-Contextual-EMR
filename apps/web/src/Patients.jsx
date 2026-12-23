@@ -8,6 +8,7 @@ import FormEntry from './FormEntry.jsx';
 import Reported from './Reported.jsx';
 import IdCard from './IdCard.jsx';
 import Merge from './Merge.jsx';
+import Queue from './Queue.jsx';
 import Appointments from './Appointments.jsx';
 
 const blank = { name: '', gender: '', birthDate: '', age: '', phone: '', address: '' };
@@ -43,6 +44,7 @@ export default function Patients({ role, username }) {
 
   return (
     <section>
+      <Queue patient={open} onOpen={show} />
       <Appointments patient={open} role={role} username={username} />
       <h2>Patients</h2>
       {error && <p role="alert">{error}</p>}
