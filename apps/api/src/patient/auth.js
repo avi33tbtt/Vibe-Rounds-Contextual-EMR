@@ -87,7 +87,8 @@ function patientAuthRoutes(pool) {
   router.post('/login', body, async (req, res) => {
     const { username, password } = credentials(req.body);
     const account = (await pool.query(
-      'select patient_id, password_hash, locked_until > now() as locked from patient_account where username = $1', [username]
+      `select a.patient_id, a.password_hash, a.locked_until > now() as locked from patient_account a
+       join patient_identity i on i.patient_id = a.patient_id and i.merged_into is null where a.username = $1`, [username]
     )).rows[0];
     const right = await checkPassword(password, account ? account.password_hash : await dummy);
     if (!account || account.locked || !right) {
@@ -114,7 +115,8 @@ function requirePatient(pool) {
   return async (req, res, next) => {
     const token = /^Bearer ([A-Za-z0-9_-]+)$/.exec(req.headers.authorization || '')?.[1];
     const session = token && (await pool.query(
-      'select patient_id from patient_session where token_hash = $1 and expires_at > now()', [digest(token)]
+      `select s.patient_id from patient_session s join patient_identity i on i.patient_id = s.patient_id
+       where s.token_hash = $1 and s.expires_at > now() and i.merged_into is null`, [digest(token)]
     )).rows[0];
     if (!session) return res.status(401).json({ error: 'Sign in first.' });
     req.patientId = session.patient_id;

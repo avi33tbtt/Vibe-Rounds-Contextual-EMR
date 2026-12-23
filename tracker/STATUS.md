@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** E9  
-**Next task:** E9.2  
+**Next task:** E9.3  
 **Blocked:** none
 
 Work the phases in the order listed, not by number.
@@ -17,7 +17,7 @@ Work the phases in the order listed, not by number.
 | [E5](E5.md) | Context and Marketplace | 4/4 |
 | [E6](E6.md) | Patient API and assignment | 5/5 |
 | [E7](E7.md) | Demo release | 4/4 |
-| [E9](E9.md) | Front desk | 1/4 |
+| [E9](E9.md) | Front desk | 2/4 |
 | [E10](E10.md) | Consultation and prescribing | 0/5 |
 | [E11](E11.md) | Orders and results | 0/5 |
 | [E12](E12.md) | Inpatient | 0/4 |

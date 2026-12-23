@@ -115,7 +115,8 @@ function recordRoutes(pool) {
     const { rows } = await pool.query(
       `select h.action, h.reason, h.changed_at as "changedAt", u.username as "changedBy", h.old_row -> 'json_content' as resource
        from record_history h join app_user u on u.id = h.changed_by
-       where h.kind = $1 and h.fhir_resource_id = $2 and h.old_row ->> 'patient_id' = $3 order by h.id`,
+       where h.kind = $1 and h.fhir_resource_id = $2
+         and exists (select 1 from ${req.table} t where t.fhir_resource_id = h.fhir_resource_id and t.patient_id = $3) order by h.id`,
       [req.table, req.params.recordId, req.params.id]
     );
     res.json({ history: rows });

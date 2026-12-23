@@ -13,7 +13,8 @@ async function readResources(db, patientIds = null) {
   const resources = [];
   for (const table of Object.keys(TABLES)) {
     const { rows } = await db.query(
-      `select json_content as resource from ${table} where $1::text[] is null or patient_id = any($1) order by id`,
+      `select json_content as resource from ${table} where ($1::text[] is null or patient_id = any($1))
+         and patient_id not in (select patient_id from patient_identity where merged_into is not null) order by id`,
       [patientIds]
     );
     resources.push(...rows.map((r) => r.resource).filter((r) => !isError(r)));

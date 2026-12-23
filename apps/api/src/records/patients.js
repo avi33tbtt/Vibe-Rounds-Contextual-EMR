@@ -2,6 +2,7 @@ const express = require('express');
 const crypto = require('node:crypto');
 const { bad } = require('./values');
 const { registration } = require('./registration');
+const { likelyDuplicates } = require('./duplicates');
 const { audit } = require('../auth/audit');
 
 const FIELDS = `i.patient_id as id, i.mrn, i.name, i.phone, p.gender, p.birth_date::text as "birthDate",
@@ -24,9 +25,14 @@ async function addPatient(client, body) {
 }
 
 async function findPatient(db, id) {
-  const { rows } = await db.query(`select ${FIELDS} ${FROM} where i.patient_id = $1`, [id]);
+  const { rows } = await db.query(
+    `select ${FIELDS}, (select k.mrn from patient_identity k where k.patient_id = i.merged_into) as "mergedInto" ${FROM} where i.patient_id = $1`, [id]
+  );
   if (!rows.length) throw bad('No such patient.', 404);
-  return rows[0];
+  const { mergedInto, ...patient } = rows[0];
+  // nothing is read or added under a record that was merged away
+  if (mergedInto) throw bad(`This record was merged into ${mergedInto}. Open that one.`, 409);
+  return patient;
 }
 
 function patientRoutes(pool, env = process.env) {
@@ -37,7 +43,7 @@ function patientRoutes(pool, env = process.env) {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     if (q.length < 2) return res.json({ patients: [] });
     const { rows } = await pool.query(
-      `select ${FIELDS} ${FROM} where i.name ilike $1 or i.mrn ilike $1 or i.phone ilike $1 order by i.name, i.mrn limit 50`,
+      `select ${FIELDS}, (select k.mrn from patient_identity k where k.patient_id = i.merged_into) as "mergedInto" ${FROM} where i.name ilike $1 or i.mrn ilike $1 or i.phone ilike $1 order by i.name, i.mrn limit 50`,
       [like(q)]
     );
     res.json({ patients: rows });
@@ -47,6 +53,13 @@ function patientRoutes(pool, env = process.env) {
     const client = await pool.connect();
     try {
       await client.query('begin');
+      if (req.body?.confirmNew !== true) {
+        const matches = await likelyDuplicates(client, registration(req.body || {}));
+        if (matches.length) {
+          await client.query('rollback');
+          return res.status(409).json({ error: 'This person may already be registered.', matches });
+        }
+      }
       const patient = await addPatient(client, req.body || {});
       await audit(client, req.user, 'patient.add', { patient: patient.id });
       await client.query('commit');

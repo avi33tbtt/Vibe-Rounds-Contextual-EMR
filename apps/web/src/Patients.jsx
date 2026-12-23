@@ -7,6 +7,7 @@ import Offers from './Offers.jsx';
 import FormEntry from './FormEntry.jsx';
 import Reported from './Reported.jsx';
 import IdCard from './IdCard.jsx';
+import Merge from './Merge.jsx';
 
 const blank = { name: '', gender: '', birthDate: '', age: '', phone: '', address: '' };
 
@@ -27,10 +28,17 @@ export default function Patients({ role }) {
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const search = (e) => { e.preventDefault(); run(async () => setFound((await api(`/patients?q=${encodeURIComponent(q)}`)).patients)); };
   const show = (id) => run(async () => setRequest(null) || setOpen((await api(`/patients/${id}`)).patient));
-  const add = (e) => {
-    e.preventDefault();
-    run(async () => { setRequest(null); setOpen((await api('/patients', form)).patient); setForm(blank); });
-  };
+  const [matches, setMatches] = useState([]);
+  const register = (confirmNew) => run(async () => {
+    try {
+      const { patient } = await api('/patients', { ...form, confirmNew });
+      setRequest(null); setMatches([]); setOpen(patient); setForm(blank);
+    } catch (err) {
+      setMatches(err.matches || []);
+      throw err;
+    }
+  });
+  const add = (e) => { e.preventDefault(); register(false); };
 
   return (
     <section>
@@ -42,7 +50,10 @@ export default function Patients({ role }) {
       </form>
       <ul>
         {found.map((p) => (
-          <li key={p.id}><button type="button" onClick={() => show(p.id)}>{p.name}</button> {p.mrn} {p.birthDate}</li>
+          <li key={p.id}>
+            <button type="button" onClick={() => show(p.id)} disabled={Boolean(p.mergedInto)}>{p.name}</button> {p.mrn} {p.birthDate}
+            {p.mergedInto && ` (merged into ${p.mergedInto})`}
+          </li>
         ))}
       </ul>
       <form onSubmit={add}>
@@ -57,6 +68,17 @@ export default function Patients({ role }) {
         <label>Address <input value={form.address} onChange={set('address')} /></label>
         <button>Register patient</button>
       </form>
+      {matches.length > 0 && (
+        <section aria-label="Possible duplicates">
+          <ul>
+            {matches.map((m) => (
+              <li key={m.id}>{m.name} {m.mrn} {m.gender} {m.birthDate} <button type="button" onClick={() => { setMatches([]); show(m.id); }}>Open this one</button></li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => register(true)}>Register as a new person anyway</button>
+        </section>
+      )}
+      {['admin', 'doctor'].includes(role) && <Merge />}
       {open && <h3>{open.name} ({open.mrn}) {open.gender} {open.birthDate}{open.birthEstimated && ' (year estimated)'}</h3>}
       {open && <IdCard key={`card|${open.id}`} patientId={open.id} />}
       {open && ['doctor', 'nurse'].includes(role) && <Invite key={`invite|${open.id}`} patientId={open.id} />}
