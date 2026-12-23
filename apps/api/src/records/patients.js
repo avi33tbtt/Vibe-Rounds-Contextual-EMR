@@ -69,4 +69,4 @@ function patientRoutes(pool) {
   return router;
 }
 
-module.exports = { patientRoutes, findPatient };
+module.exports = { patientRoutes, findPatient, addPatient };

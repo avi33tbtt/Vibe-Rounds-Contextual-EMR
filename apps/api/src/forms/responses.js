@@ -164,4 +164,4 @@ function responseRoutes(pool) {
   return router;
 }
 
-module.exports = { responseRoutes, recordInput, TABLES };
+module.exports = { responseRoutes, saveResponses, recordInput, TABLES };

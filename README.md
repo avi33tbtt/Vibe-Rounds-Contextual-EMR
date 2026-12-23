@@ -19,6 +19,7 @@ npm run load:demo   # creates the tables and loads the demo codes
 # npm run load:file -- --file Loinc.csv --type loinc --release 2.x --licence "..."
 # optional online suggestions from public test servers (sends the typed search text): export EMR_ONLINE_TERMINOLOGY=on
 EMR_PASSWORD='choose-10-or-more' npm run create:user -- admin admin   # roles: admin, doctor, nurse, frontdesk
+# or, for a ready demo in an empty database: EMR_PASSWORD='choose-10-or-more' npm run seed:demo
 npm run dev         # API on :3000, web on http://localhost:5173
 ```
 

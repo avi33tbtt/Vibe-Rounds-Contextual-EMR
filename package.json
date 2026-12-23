@@ -17,6 +17,7 @@
     "migrate": "npm run migrate -w @emr/api",
     "create:user": "npm run create:user -w @emr/api --",
     "load:demo": "npm run load:demo -w @emr/api",
+    "seed:demo": "npm run seed:demo -w @emr/api",
     "load:file": "npm run load:file -w @emr/api --"
   },
   "devDependencies": {

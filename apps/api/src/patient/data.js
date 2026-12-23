@@ -150,4 +150,4 @@ function patientDataRoutes(pool) {
   return router;
 }
 
-module.exports = { patientDataRoutes };
+module.exports = { patientDataRoutes, saveEntry };
