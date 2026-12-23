@@ -3,6 +3,7 @@ const express = require('express');
 const crypto = require('node:crypto');
 const { checkPassword, hashPassword } = require('./password');
 const { audit } = require('./audit');
+const { MODULES, areaOf, moduleOff } = require('../admin/areas');
 
 const COOKIE = 'emr_session';
 const HOURS = 12;
@@ -22,6 +23,8 @@ function requireUser(pool, ...roles) {
       [digest(token)]
     )).rows[0];
     if (!user) return res.status(401).json({ error: 'Sign in first.' });
+    const area = areaOf(req.originalUrl);
+    if (MODULES.includes(area) && await moduleOff(pool, area)) return res.status(403).json({ error: 'This module is switched off.' });
     if (roles.length && !roles.includes(user.role)) {
       await audit(pool, user, 'access.denied', { method: req.method, path: req.originalUrl.split('?')[0] });
       return res.status(403).json({ error: 'Your role does not allow this.' });
@@ -71,7 +74,10 @@ function authRoutes(pool, env = process.env) {
     res.json({ user: { username: user.username, role: user.role } });
   });
 
-  router.get('/me', requireUser(pool), (req, res) => res.json({ user: { username: req.user.username, role: req.user.role } }));
+  router.get('/me', requireUser(pool), async (req, res) => res.json({
+    user: { username: req.user.username, role: req.user.role },
+    off: (await pool.query('select module from module_off')).rows.map((r) => r.module)
+  }));
 
   router.post('/logout', requireUser(pool), async (req, res) => {
     await pool.query('delete from session where token_hash = $1', [digest(readToken(req))]);

@@ -1,5 +1,6 @@
 // Insurers, a patient's policies, and claims made from invoices.
 const { bad, text, date } = require('../records/values');
+const { facilityName } = require('../admin/areas');
 const { findPatient } = require('../records/patients');
 const { inTransaction } = require('../records/routes');
 const { requireUser } = require('../auth/routes');
@@ -80,7 +81,7 @@ function claimRoutes(router, pool, env = process.env) {
       if (!policy || policy.patient_id !== invoice.patient_id) throw bad('Choose a policy of this patient.', 404);
       if (invoice.day < policy.validFrom || invoice.day > policy.validTo) throw bad('The policy was not valid on the invoice date.', 409);
       const content = FORMATS[format]({
-        facility: env.EMR_FACILITY_NAME || 'Demo clinic', patient: await findPatient(client, invoice.patient_id), policy, invoice,
+        facility: await facilityName(client, env), patient: await findPatient(client, invoice.patient_id), policy, invoice,
         diagnoses: await diagnosesFor(client, invoice.patient_id, invoice.id)
       });
       const { rows } = await client.query(

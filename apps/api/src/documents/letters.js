@@ -1,5 +1,6 @@
 // Referrals and medical certificates: the doctor's words, kept as written and printed from the stored copy.
 const express = require('express');
+const { facilityName } = require('../admin/areas');
 const { bad, text, date } = require('../records/values');
 const { findPatient } = require('../records/patients');
 const { isError } = require('../records/corrections');
@@ -69,7 +70,7 @@ function letterRoutes(pool, env = process.env) {
     if (letter.cancelledAt) throw bad('A cancelled letter is not printed.', 409);
     await audit(pool, req.user, 'letter.print', { id: letter.id });
     res.json({
-      facility: env.EMR_FACILITY_NAME || 'Demo clinic',
+      facility: await facilityName(pool, env),
       patient: { mrn, name, gender, born: birthEstimated ? `about ${birthDate.slice(0, 4)}` : birthDate },
       letter
     });

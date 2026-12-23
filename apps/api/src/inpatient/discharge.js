@@ -1,5 +1,6 @@
 // Discharge: what is still open is listed first, then the summary is written once.
 const express = require('express');
+const { facilityName } = require('../admin/areas');
 const { bad, text } = require('../records/values');
 const { findPatient } = require('../records/patients');
 const { inTransaction } = require('../records/routes');
@@ -79,7 +80,7 @@ function dischargeRoutes(router, pool, env = process.env) {
     const { mrn, name, gender, birthDate } = await findPatient(pool, admission.patient_id);
     await audit(pool, req.user, 'discharge.print', { id });
     res.json({
-      facility: env.EMR_FACILITY_NAME || 'Demo clinic', patient: { mrn, name, gender, birthDate }, parts: PARTS,
+      facility: await facilityName(pool, env), patient: { mrn, name, gender, birthDate }, parts: PARTS,
       admittedAt: admission.admitted_at, dischargedAt: admission.discharged_at, dischargedBy: admission.dischargedBy, summary: admission.summary
     });
   });

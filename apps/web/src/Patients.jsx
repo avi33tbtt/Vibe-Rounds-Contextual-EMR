@@ -20,7 +20,8 @@ import Appointments from './Appointments.jsx';
 
 const blank = { name: '', gender: '', birthDate: '', age: '', phone: '', address: '' };
 
-export default function Patients({ role, username }) {
+export default function Patients({ role, username, off }) {
+  const on = (area) => !off.includes(area);
   const [q, setQ] = useState('');
   const [found, setFound] = useState([]);
   const [open, setOpen] = useState(null);
@@ -51,13 +52,13 @@ export default function Patients({ role, username }) {
 
   return (
     <section className="workspace">
-      {['doctor', 'nurse'].includes(role) && <CriticalInbox role={role} onOpen={show} />}
-      <Queue patient={open} onOpen={show} />
-      {['doctor', 'nurse'].includes(role) && <LabWorklist role={role} onOpen={show} />}
-      {['admin', 'doctor', 'nurse'].includes(role) && <Inpatient role={role} patient={open} onOpen={show} />}
-      {['admin', 'frontdesk'].includes(role) && <Billing key={`billing|${open?.id}`} role={role} patient={open} />}
-      {['admin', 'nurse'].includes(role) && <Pharmacy key={`rx|${open?.id}`} role={role} patient={open} />}
-      <Appointments patient={open} role={role} username={username} />
+      {on('orders') && ['doctor', 'nurse'].includes(role) && <CriticalInbox role={role} onOpen={show} />}
+      {on('appointments') && <Queue patient={open} onOpen={show} />}
+      {on('orders') && ['doctor', 'nurse'].includes(role) && <LabWorklist role={role} onOpen={show} />}
+      {on('inpatient') && ['admin', 'doctor', 'nurse'].includes(role) && <Inpatient role={role} patient={open} onOpen={show} />}
+      {on('billing') && ['admin', 'frontdesk'].includes(role) && <Billing key={`billing|${open?.id}`} role={role} patient={open} />}
+      {on('pharmacy') && ['admin', 'nurse'].includes(role) && <Pharmacy key={`rx|${open?.id}`} role={role} patient={open} />}
+      {on('appointments') && <Appointments patient={open} role={role} username={username} />}
       <section aria-label="Patients">
         <h2>Patients</h2>
         {error && <p role="alert">{error}</p>}
@@ -95,18 +96,18 @@ export default function Patients({ role, username }) {
             <button type="button" onClick={() => register(true)}>Register as a new person anyway</button>
           </section>
         )}
-        {['admin', 'doctor'].includes(role) && <Merge />}
+        {on('merge') && ['admin', 'doctor'].includes(role) && <Merge />}
       </section>
       {open && <h3>{open.name} ({open.mrn}) {open.gender} {open.birthDate}{open.birthEstimated && ' (year estimated)'}</h3>}
       {open && <IdCard key={`card|${open.id}`} patientId={open.id} />}
-      {open && ['doctor', 'nurse'].includes(role) && <Invite key={`invite|${open.id}`} patientId={open.id} />}
-      {open && ['doctor', 'nurse'].includes(role) && <Assignments key={`assign|${open.id}`} patientId={open.id} canWrite={role === 'doctor'} />}
-      {open && ['doctor', 'nurse'].includes(role) && <Visit key={`visit|${open.id}`} patientId={open.id} role={role} onChange={() => setChanges((n) => n + 1)} />}
-      {open && ['doctor', 'nurse'].includes(role) && <Documents key={`docs|${open.id}`} patientId={open.id} role={role} />}
-      {open && ['doctor', 'nurse'].includes(role) && <Reported key={`reported|${open.id}|${changes}`} patientId={open.id} />}
-      {open && ['doctor', 'nurse'].includes(role) && <Offers key={`${open.id}|${changes}|${saves}`} patientId={open.id} onOpen={(o) => setRequest({ ...o })} />}
-      {open && ['doctor', 'nurse'].includes(role) && <FormEntry key={open.id} patientId={open.id} request={request} onSaved={() => setSaves((n) => n + 1)} />}
-      {open && ['doctor', 'nurse'].includes(role) && <Records key={`${saves}|${changes}`} patientId={open.id} role={role} onChange={() => setChanges((n) => n + 1)} />}
+      {on('patient-app') && open && ['doctor', 'nurse'].includes(role) && <Invite key={`invite|${open.id}`} patientId={open.id} />}
+      {on('patient-app') && open && ['doctor', 'nurse'].includes(role) && <Assignments key={`assign|${open.id}`} patientId={open.id} canWrite={role === 'doctor'} />}
+      {on('visits') && open && ['doctor', 'nurse'].includes(role) && <Visit off={off} key={`visit|${open.id}`} patientId={open.id} role={role} onChange={() => setChanges((n) => n + 1)} />}
+      {on('documents') && open && ['doctor', 'nurse'].includes(role) && <Documents key={`docs|${open.id}`} patientId={open.id} role={role} />}
+      {on('patient-app') && open && ['doctor', 'nurse'].includes(role) && <Reported key={`reported|${open.id}|${changes}`} patientId={open.id} />}
+      {on('forms') && open && ['doctor', 'nurse'].includes(role) && <Offers key={`${open.id}|${changes}|${saves}`} patientId={open.id} onOpen={(o) => setRequest({ ...o })} />}
+      {on('forms') && open && ['doctor', 'nurse'].includes(role) && <FormEntry key={open.id} patientId={open.id} request={request} onSaved={() => setSaves((n) => n + 1)} />}
+      {on('records') && open && ['doctor', 'nurse'].includes(role) && <Records key={`${saves}|${changes}`} patientId={open.id} role={role} onChange={() => setChanges((n) => n + 1)} />}
     </section>
   );
 }

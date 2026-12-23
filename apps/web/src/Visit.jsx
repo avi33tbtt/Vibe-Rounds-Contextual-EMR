@@ -12,7 +12,7 @@ import './visit.css';
 const FIELDS = [['complaint', 'Complaint'], ['history', 'History'], ['examination', 'Examination'], ['plan', 'Plan']];
 const isLive = (r) => r.resource.status !== 'entered-in-error' && r.resource.verificationStatus?.coding?.[0]?.code !== 'entered-in-error';
 
-export default function Visit({ patientId, role, onChange }) {
+export default function Visit({ off = [], patientId, role, onChange }) {
   const base = `/patients/${patientId}`;
   const writes = role === 'doctor';
   const [list, setList] = useState({ visits: [], vitals: [] });
@@ -146,8 +146,8 @@ export default function Visit({ patientId, role, onChange }) {
                 <button type="button" disabled={!problem} onClick={addProblem}>Add problem</button>
               </div>
             )}
-            <Orders key={`orders|${open.id}`} patientId={patientId} visitId={open.id} canWrite={writes} />
-            <Prescriptions key={open.id} patientId={patientId} visitId={open.id} canWrite={writes} onChange={() => { load(); onChange(); }} />
+            {!off.includes('orders') && <Orders key={`orders|${open.id}`} patientId={patientId} visitId={open.id} canWrite={writes} />}
+            {!off.includes('prescribing') && <Prescriptions key={open.id} patientId={patientId} visitId={open.id} canWrite={writes} onChange={() => { load(); onChange(); }} />}
           </div>
         )}
       </div>

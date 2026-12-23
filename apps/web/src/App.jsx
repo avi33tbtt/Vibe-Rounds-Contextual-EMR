@@ -5,17 +5,21 @@ import FormImport from './FormImport.jsx';
 import Patients from './Patients.jsx';
 import Export from './Export.jsx';
 import SignIn from './SignIn.jsx';
+import FacilityAdmin from './FacilityAdmin.jsx';
 
 export default function App() {
   const [health, setHealth] = useState('checking');
 
   const [user, setUser] = useState(null);
+  const [off, setOff] = useState([]);
+  // switched-off modules and denied areas are hidden; the API refuses them in any case
+  const loadMe = () => fetch('/api/auth/me')
+    .then((res) => (res.ok ? res.json() : null))
+    .then((body) => { if (body) { setUser(body.user); setOff(body.off); } })
+    .catch(() => {});
 
   useEffect(() => {
-    fetch('/api/auth/me')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((body) => body && setUser(body.user))
-      .catch(() => {});
+    loadMe();
   }, []);
 
   const signOut = () => fetch('/api/auth/logout', { method: 'POST' }).finally(() => setUser(null));
@@ -41,12 +45,12 @@ export default function App() {
       <main>
         {user ? (
           <>
-            <Patients role={user.role} username={user.username} />
+            <Patients role={user.role} username={user.username} off={off} />
             <ConceptSearch />
-            {['admin', 'doctor'].includes(user.role) && <Export />}
-            {user.role === 'admin' && <><FormImport /><TerminologyAdmin /></>}
+            {['admin', 'doctor'].includes(user.role) && !off.includes('export') && <Export />}
+            {user.role === 'admin' && <><FacilityAdmin onChange={loadMe} /><FormImport /><TerminologyAdmin /></>}
           </>
-        ) : <SignIn onUser={setUser} />}
+        ) : <SignIn onUser={loadMe} />}
       </main>
     </>
   );

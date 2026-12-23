@@ -1,5 +1,6 @@
 // Prescriptions of one patient. Each line is also a medicine record, so it shows in history, offers and export.
 const express = require('express');
+const { facilityName } = require('../admin/areas');
 const crypto = require('node:crypto');
 const { bad, text } = require('../records/values');
 const { findPatient } = require('../records/patients');
@@ -100,7 +101,7 @@ function prescriptionRoutes(pool, env = process.env) {
     // override reasons are for the clinic record, not for the paper the patient takes away
     delete prescription.checks;
     res.json({
-      facility: env.EMR_FACILITY_NAME || 'Demo clinic',
+      facility: await facilityName(pool, env),
       patient: { mrn, name, gender, born: birthEstimated ? `about ${birthDate.slice(0, 4)}` : birthDate },
       prescription
     });

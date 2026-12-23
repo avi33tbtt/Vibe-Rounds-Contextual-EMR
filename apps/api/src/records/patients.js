@@ -1,4 +1,5 @@
 const express = require('express');
+const { facilityName } = require('../admin/areas');
 const crypto = require('node:crypto');
 const { bad } = require('./values');
 const { registration } = require('./registration');
@@ -77,7 +78,7 @@ function patientRoutes(pool, env = process.env) {
     const patient = await findPatient(pool, req.params.id);
     await audit(pool, req.user, 'patient.card', { patient: patient.id });
     const { mrn, name, gender, birthDate, birthEstimated } = patient;
-    res.json({ card: { facility: env.EMR_FACILITY_NAME || 'Demo clinic', number: mrn, name, gender, born: birthEstimated ? `about ${birthDate.slice(0, 4)}` : birthDate } });
+    res.json({ card: { facility: await facilityName(pool, env), number: mrn, name, gender, born: birthEstimated ? `about ${birthDate.slice(0, 4)}` : birthDate } });
   });
 
   router.get('/:id', async (req, res) => {
