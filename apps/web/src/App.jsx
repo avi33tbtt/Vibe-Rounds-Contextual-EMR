@@ -33,7 +33,7 @@ export default function App() {
       {user ? (
         <>
           <p>{user.username} ({user.role}) <button type="button" onClick={signOut}>Sign out</button></p>
-          <Patients />
+          <Patients role={user.role} />
           <ConceptSearch />
           {user.role === 'admin' && <TerminologyAdmin />}
         </>

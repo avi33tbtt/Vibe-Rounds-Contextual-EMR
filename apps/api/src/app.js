@@ -3,6 +3,7 @@ const { searchConcepts } = require('./concepts');
 const { terminologyRoutes } = require('./terminology/routes');
 const { searchOnline } = require('./terminology/online');
 const { patientRoutes } = require('./records/patients');
+const { recordRoutes } = require('./records/routes');
 const { authRoutes, requireUser } = require('./auth/routes');
 
 function createApp({ pool, env = process.env } = {}) {
@@ -20,6 +21,7 @@ function createApp({ pool, env = process.env } = {}) {
     app.use('/api/auth', authRoutes(pool, env));
     app.use('/api/concepts', requireUser(pool));
     app.use('/api/terminology', requireUser(pool, 'admin'), terminologyRoutes(pool, env));
+    app.use('/api/patients/:id/records', requireUser(pool), recordRoutes(pool));
     app.use('/api/patients', requireUser(pool), patientRoutes(pool));
   } else {
     app.use(['/api/auth', '/api/concepts', '/api/terminology', '/api/patients'], (_req, res) => {

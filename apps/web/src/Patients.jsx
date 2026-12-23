@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { api } from './api.js';
+import Records from './Records.jsx';
 
 const blank = { name: '', gender: 'unknown', birthDate: '', phone: '' };
 
-export default function Patients() {
+export default function Patients({ role }) {
   const [q, setQ] = useState('');
   const [found, setFound] = useState([]);
   const [open, setOpen] = useState(null);
@@ -45,6 +46,7 @@ export default function Patients() {
         <button>Add patient</button>
       </form>
       {open && <h3>{open.name} ({open.mrn}) {open.gender} {open.birthDate}</h3>}
+      {open && ['doctor', 'nurse'].includes(role) && <Records patientId={open.id} role={role} />}
     </section>
   );
 }
