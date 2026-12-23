@@ -1,0 +1,66 @@
+/* Look shared with the Vibe Rounds analytics app: white app bar, deep green, IBM Plex Sans, bordered sections.
+   Screen only, so printed papers keep their own styles. */
+@media screen {
+  :root {
+    --ink: #18232b; --ink-2: #3b4a54; --muted: #66747d;
+    --canvas: #f5f6f7; --surface: #fff; --tint: #f8f9fa; --line: #e1e6e9; --line-strong: #c9d1d6;
+    --accent: #0d6b50; --accent-hover: #0a553f; --accent-l: #e7f3ee; --danger: #b42318; --danger-l: #fdecea;
+    --r-sm: 6px; --r-lg: 10px;
+  }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font: 14px/1.55 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+  .app-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
+    min-height: 56px; padding: 0 28px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .app-bar h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); }
+  .demo-note { color: var(--muted); font-size: 12.5px; }
+  .app-bar .status { margin-left: auto; font-size: 12.5px; color: var(--ink-2); background: var(--tint); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; }
+  .who { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 28px 48px; }
+  main > section, .workspace > section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px 22px; margin: 0 0 16px; }
+  main > section.workspace { background: none; border: 0; padding: 0; margin: 0; }
+  section section { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 4px; }
+  .workspace > section section { margin-top: 20px; }
+  h2 { font-size: 20px; line-height: 1.25; letter-spacing: -0.015em; margin: 0 0 12px; }
+  h3 { font-size: 16px; margin: 20px 0 8px; }
+  h4 { font-size: 14px; margin: 16px 0 6px; }
+  section > :first-child { margin-top: 0; }
+  p, li { color: var(--ink-2); }
+  li { margin-bottom: 4px; }
+  a { color: var(--accent); }
+  code { font-size: 12.5px; background: var(--tint); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+
+  label { display: inline-block; margin: 0 14px 8px 0; font-weight: 500; }
+  input, select, textarea { font: inherit; font-weight: 400; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: 6px 10px; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+  fieldset { border: 1px solid var(--line); border-radius: var(--r-sm); margin: 0 0 12px; }
+  legend { font-weight: 600; }
+  button { font: 500 13.5px "IBM Plex Sans", system-ui, sans-serif; padding: 7px 14px; margin: 2px 4px 2px 0; cursor: pointer;
+    color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); }
+  button:hover:not(:disabled) { background: var(--canvas); }
+  /* the button that sends a form is the main action */
+  form button:not([type]) { color: #fff; background: var(--accent); border-color: var(--accent); }
+  form button:not([type]):hover:not(:disabled) { background: var(--accent-hover); }
+  button:disabled { cursor: default; opacity: 0.5; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  table { border-collapse: collapse; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+  [role="alert"] { color: var(--danger); background: var(--danger-l); border-radius: var(--r-sm); padding: 8px 12px; }
+  [role="status"]:not(:empty) { color: var(--accent); }
+
+  section.critical-open { border-color: var(--danger); border-left-width: 4px; }
+  .flag { color: var(--danger); }
+  .result { margin-right: 8px; }
+  .report { margin: 4px 0 8px; }
+  .report-text { white-space: pre-wrap; }
+  form.inline { display: inline; margin-left: 8px; }
+
+  @media (max-width: 600px) {
+    .app-bar { padding: 8px 14px; }
+    main { padding: 14px 12px 32px; }
+    .app-bar .status { margin-left: 0; }
+    input, select, textarea { max-width: 100%; }
+  }
+}

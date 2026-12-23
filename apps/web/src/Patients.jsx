@@ -47,48 +47,50 @@ export default function Patients({ role, username }) {
   const add = (e) => { e.preventDefault(); register(false); };
 
   return (
-    <section>
-      <Queue patient={open} onOpen={show} />
+    <section className="workspace">
       {['doctor', 'nurse'].includes(role) && <CriticalInbox role={role} onOpen={show} />}
+      <Queue patient={open} onOpen={show} />
       {['doctor', 'nurse'].includes(role) && <LabWorklist role={role} onOpen={show} />}
       <Appointments patient={open} role={role} username={username} />
-      <h2>Patients</h2>
-      {error && <p role="alert">{error}</p>}
-      <form onSubmit={search}>
-        <label>Find by name, MRN or phone <input type="search" value={q} onChange={(e) => setQ(e.target.value)} minLength={2} required /></label>
-        <button>Find</button>
-      </form>
-      <ul>
-        {found.map((p) => (
-          <li key={p.id}>
-            <button type="button" onClick={() => show(p.id)} disabled={Boolean(p.mergedInto)}>{p.name}</button> {p.mrn} {p.birthDate}
-            {p.mergedInto && ` (merged into ${p.mergedInto})`}
-          </li>
-        ))}
-      </ul>
-      <form onSubmit={add}>
-        <label>Name <input value={form.name} onChange={set('name')} required /></label>
-        <label>Gender <select value={form.gender} onChange={set('gender')} required>
-          <option value="">choose</option>
-          {['female', 'male', 'other', 'unknown'].map((g) => <option key={g}>{g}</option>)}
-        </select></label>
-        <label>Birth date <input type="date" value={form.birthDate} onChange={set('birthDate')} /></label>
-        <label>or age <input type="number" min="0" max="125" value={form.age} onChange={set('age')} disabled={Boolean(form.birthDate)} required={!form.birthDate} /></label>
-        <label>Phone <input value={form.phone} onChange={set('phone')} /></label>
-        <label>Address <input value={form.address} onChange={set('address')} /></label>
-        <button>Register patient</button>
-      </form>
-      {matches.length > 0 && (
-        <section aria-label="Possible duplicates">
-          <ul>
-            {matches.map((m) => (
-              <li key={m.id}>{m.name} {m.mrn} {m.gender} {m.birthDate} <button type="button" onClick={() => { setMatches([]); show(m.id); }}>Open this one</button></li>
-            ))}
-          </ul>
-          <button type="button" onClick={() => register(true)}>Register as a new person anyway</button>
-        </section>
-      )}
-      {['admin', 'doctor'].includes(role) && <Merge />}
+      <section aria-label="Patients">
+        <h2>Patients</h2>
+        {error && <p role="alert">{error}</p>}
+        <form onSubmit={search}>
+          <label>Find by name, MRN or phone <input type="search" value={q} onChange={(e) => setQ(e.target.value)} minLength={2} required /></label>
+          <button>Find</button>
+        </form>
+        <ul>
+          {found.map((p) => (
+            <li key={p.id}>
+              <button type="button" onClick={() => show(p.id)} disabled={Boolean(p.mergedInto)}>{p.name}</button> {p.mrn} {p.birthDate}
+              {p.mergedInto && ` (merged into ${p.mergedInto})`}
+            </li>
+          ))}
+        </ul>
+        <form onSubmit={add}>
+          <label>Name <input value={form.name} onChange={set('name')} required /></label>
+          <label>Gender <select value={form.gender} onChange={set('gender')} required>
+            <option value="">choose</option>
+            {['female', 'male', 'other', 'unknown'].map((g) => <option key={g}>{g}</option>)}
+          </select></label>
+          <label>Birth date <input type="date" value={form.birthDate} onChange={set('birthDate')} /></label>
+          <label>or age <input type="number" min="0" max="125" value={form.age} onChange={set('age')} disabled={Boolean(form.birthDate)} required={!form.birthDate} /></label>
+          <label>Phone <input value={form.phone} onChange={set('phone')} /></label>
+          <label>Address <input value={form.address} onChange={set('address')} /></label>
+          <button>Register patient</button>
+        </form>
+        {matches.length > 0 && (
+          <section aria-label="Possible duplicates">
+            <ul>
+              {matches.map((m) => (
+                <li key={m.id}>{m.name} {m.mrn} {m.gender} {m.birthDate} <button type="button" onClick={() => { setMatches([]); show(m.id); }}>Open this one</button></li>
+              ))}
+            </ul>
+            <button type="button" onClick={() => register(true)}>Register as a new person anyway</button>
+          </section>
+        )}
+        {['admin', 'doctor'].includes(role) && <Merge />}
+      </section>
       {open && <h3>{open.name} ({open.mrn}) {open.gender} {open.birthDate}{open.birthEstimated && ' (year estimated)'}</h3>}
       {open && <IdCard key={`card|${open.id}`} patientId={open.id} />}
       {open && ['doctor', 'nurse'].includes(role) && <Invite key={`invite|${open.id}`} patientId={open.id} />}

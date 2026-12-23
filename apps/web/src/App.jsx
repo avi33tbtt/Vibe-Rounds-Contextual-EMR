@@ -28,19 +28,26 @@ export default function App() {
   }, []);
 
   return (
-    <main>
-      <h1>Vibe Rounds EMR</h1>
-      <p>Demo data only. Not for clinical use.</p>
-      <p>{health}</p>
-      {user ? (
-        <>
-          <p>{user.username} ({user.role}) <button type="button" onClick={signOut}>Sign out</button></p>
-          <Patients role={user.role} username={user.username} />
-          <ConceptSearch />
-          {['admin', 'doctor'].includes(user.role) && <Export />}
-          {user.role === 'admin' && <><FormImport /><TerminologyAdmin /></>}
-        </>
-      ) : <SignIn onUser={setUser} />}
-    </main>
+    <>
+      <header className="app-bar">
+        <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M4 17h6l3-7 5 13 3-6h7" fill="none" stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <h1>Vibe Rounds EMR</h1>
+        <span className="demo-note">Demo data only. Not for clinical use.</span>
+        <span className="status">{health}</span>
+        {user && <span className="who">{user.username} ({user.role}) <button type="button" onClick={signOut}>Sign out</button></span>}
+      </header>
+      <main>
+        {user ? (
+          <>
+            <Patients role={user.role} username={user.username} />
+            <ConceptSearch />
+            {['admin', 'doctor'].includes(user.role) && <Export />}
+            {user.role === 'admin' && <><FormImport /><TerminologyAdmin /></>}
+          </>
+        ) : <SignIn onUser={setUser} />}
+      </main>
+    </>
   );
 }
