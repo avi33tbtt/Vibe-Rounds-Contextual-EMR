@@ -1,4 +1,6 @@
 const express = require('express');
+const fs = require('node:fs');
+const path = require('node:path');
 const { searchConcepts } = require('./concepts');
 const { terminologyRoutes } = require('./terminology/routes');
 const { searchOnline } = require('./terminology/online');
@@ -66,6 +68,13 @@ function createApp({ pool, env = process.env } = {}) {
     }
     res.json(await searchOnline({ q, system }, { env }));
   });
+
+  // a deployed install serves the built screens too; in development Vite does that
+  const web = env.EMR_WEB_DIR && path.resolve(env.EMR_WEB_DIR);
+  if (web) {
+    if (!fs.existsSync(path.join(web, 'index.html'))) throw new Error('EMR_WEB_DIR has no index.html. Build the web app first.');
+    app.use(express.static(web));
+  }
 
   // never send database details to the client
   app.use((err, req, res, _next) => {

@@ -5,6 +5,8 @@
 A complete EMR (front desk to billing) with contextual entry forms, a patient PHR app, and a feed to the Vibe Rounds analytics apps.
 
 - [Plan](PLAN.md)
+- [Deploy, back up and restore](docs/deploy.md)
+- [Patient API](docs/patient-api.md)
 
 ## Run
 
