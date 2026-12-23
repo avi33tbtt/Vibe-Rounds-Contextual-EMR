@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 import ConceptPicker from './ConceptPicker.jsx';
+import SafetyChecks from './SafetyChecks.jsx';
 import PrescriptionPaper from './PrescriptionPaper.jsx';
 
 const blank = { concept: undefined, dose: '', unit: 'tablet', route: 'oral', frequency: 'once a day', days: '', instructions: '' };
@@ -12,8 +13,20 @@ export default function Prescriptions({ patientId, visitId, canWrite, onChange }
   const [item, setItem] = useState(blank);
   const [paper, setPaper] = useState(null);
   const [error, setError] = useState('');
+  const [checks, setChecks] = useState(null);
+  const [reasons, setReasons] = useState({});
   const load = useCallback(() => api(path).then(setList).catch((e) => setError(e.message)), [path]);
   useEffect(() => { load(); }, [load]);
+
+  // checked as the list is built, so warnings are seen before issuing
+  useEffect(() => {
+    let current = true;
+    setChecks(null);
+    if (items.length) {
+      api(`${path}/check`, { items }).then((found) => current && setChecks(found)).catch((e) => current && setError(e.message));
+    }
+    return () => { current = false; };
+  }, [items, path]);
 
   const run = async (work) => {
     setError('');
@@ -22,8 +35,15 @@ export default function Prescriptions({ patientId, visitId, canWrite, onChange }
   const set = (key) => (e) => setItem({ ...item, [key]: e.target.value });
   const add = (e) => { e.preventDefault(); setItems([...items, item]); setItem(blank); };
   const issue = () => run(async () => {
-    await api(path, { items, encounterId: visitId });
+    try {
+      await api(path, { items, encounterId: visitId, overrides: reasons });
+    } catch (e) {
+      // the record may have changed since the list was built
+      if (e.checks) setChecks(e.checks);
+      throw e;
+    }
     setItems([]);
+    setReasons({});
     await load();
     onChange();
   });
@@ -63,7 +83,8 @@ export default function Prescriptions({ patientId, visitId, canWrite, onChange }
                     <button type="button" onClick={() => setItems(items.filter((_, x) => x !== n))}>Remove</button></li>
                 ))}
               </ol>
-              <button type="button" onClick={issue}>Issue prescription</button>
+              <SafetyChecks checks={checks} reasons={reasons} onReason={(key, value) => setReasons({ ...reasons, [key]: value })} />
+              <button type="button" onClick={issue} disabled={!checks || checks.warnings.some((w) => !reasons[w.key]?.trim())}>Issue prescription</button>
             </>
           )}
         </>
@@ -72,6 +93,7 @@ export default function Prescriptions({ patientId, visitId, canWrite, onChange }
         {list.prescriptions.map((p) => (
           <li key={p.id}>
             No. {p.id}, {new Date(p.issuedAt).toLocaleDateString('en-CA')}: {p.items.map((i) => `${i.medicine} (${i.text})`).join('; ')}
+            {p.checks?.warnings.map((w) => <em key={w.key}> Overridden: {w.message} Reason: {w.reason}</em>)}
             {p.cancelledAt ? ` — cancelled: ${p.cancelReason}` : (
               <>
                 <button type="button" onClick={() => run(async () => setPaper(await api(`${path}/${p.id}/print`)))}>Show to print</button>

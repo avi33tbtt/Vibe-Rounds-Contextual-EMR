@@ -8,15 +8,31 @@ const { KINDS } = require('../records/kinds');
 const { keepOld, markError, PRESCRIPTION } = require('../records/corrections');
 const { requireUser } = require('../auth/routes');
 const { audit } = require('../auth/audit');
+const { checkPatient } = require('./checks');
+const { concept: readConcept } = require('../records/coding');
 const { readItem, line, dosage, UNITS, ROUTES, FREQUENCIES } = require('./items');
 
 const SELECT = `select p.id, p.encounter_id as "encounterId", p.items, u.username as "prescribedBy", p.issued_at as "issuedAt",
-  p.cancelled_at as "cancelledAt", p.cancel_reason as "cancelReason"
+  p.cancelled_at as "cancelledAt", p.cancel_reason as "cancelReason", p.checks
   from prescription p join app_user u on u.id = p.prescribed_by`;
 
-async function create(db, user, patientId, { items, encounterId }) {
+const planned = async (db, items) => Promise.all(items.map(async (i) => (await readConcept(db, i?.concept, 'Medicine')).json));
+
+// every warning needs its own reason; checked again here, whatever the screen showed
+function accept(checks, overrides) {
+  const warnings = checks.warnings.map((w) => ({ ...w, reason: text(overrides?.[w.key], 'A reason', { max: 500 }) }));
+  if (warnings.some((w) => !w.reason)) {
+    throw Object.assign(bad('Give a reason for each warning, or change the prescription.', 409), { checks });
+  }
+  return { ...checks, warnings };
+}
+
+async function create(db, user, patientId, { items, encounterId, overrides }) {
   if (!Array.isArray(items) || !items.length || items.length > 20) throw bad('A prescription has 1 to 20 medicines.');
   const lines = items.map(readItem);
+  // two prescriptions for one patient must not be checked past each other
+  await db.query("select pg_advisory_xact_lock(hashtext('emr-rx-' || $1))", [patientId]);
+  const checks = accept(await checkPatient(db, patientId, await planned(db, lines)), overrides);
   const next = (await db.query("select nextval('prescription_id_seq')::int as id")).rows[0].id;
   const stored = [];
   for (const item of lines) {
@@ -32,9 +48,9 @@ async function create(db, user, patientId, { items, encounterId }) {
       system: coding?.system || null, code: coding?.code || null, text: line(item)
     });
   }
-  await db.query('insert into prescription (id, patient_id, encounter_id, items, prescribed_by) values ($1, $2, $3, $4, $5)',
-    [next, patientId, encounterId || null, JSON.stringify(stored), user.id]);
-  await audit(db, user, 'prescription.issue', { id: next, patient: patientId });
+  await db.query('insert into prescription (id, patient_id, encounter_id, items, prescribed_by, checks) values ($1, $2, $3, $4, $5, $6)',
+    [next, patientId, encounterId || null, JSON.stringify(stored), user.id, JSON.stringify(checks)]);
+  await audit(db, user, 'prescription.issue', { id: next, patient: patientId, overridden: checks.warnings.length });
   return next;
 }
 
@@ -56,9 +72,22 @@ function prescriptionRoutes(pool, env = process.env) {
     res.json({ prescriptions: rows, choices: { units: UNITS, routes: ROUTES, frequencies: FREQUENCIES } });
   });
 
+  router.post('/check', doctor, async (req, res) => {
+    const patient = await findPatient(pool, req.params.id);
+    const items = req.body?.items;
+    if (!Array.isArray(items) || items.length > 20) throw bad('Send up to 20 medicines.');
+    res.json(await checkPatient(pool, patient.id, await planned(pool, items)));
+  });
+
   router.post('/', doctor, async (req, res) => {
     const patient = await findPatient(pool, req.params.id);
-    const id = await inTransaction(pool, (client) => create(client, req.user, patient.id, req.body || {}));
+    let id;
+    try {
+      id = await inTransaction(pool, (client) => create(client, req.user, patient.id, req.body || {}));
+    } catch (err) {
+      if (err.checks) return res.status(409).json({ error: err.message, checks: err.checks });
+      throw err;
+    }
     res.status(201).json({ prescription: await find(pool, patient.id, String(id)) });
   });
 
@@ -68,6 +97,8 @@ function prescriptionRoutes(pool, env = process.env) {
     const prescription = await find(pool, id, req.params.prescriptionId);
     if (prescription.cancelledAt) throw bad('A cancelled prescription is not printed.', 409);
     await audit(pool, req.user, 'prescription.print', { id: prescription.id });
+    // override reasons are for the clinic record, not for the paper the patient takes away
+    delete prescription.checks;
     res.json({
       facility: env.EMR_FACILITY_NAME || 'Demo clinic',
       patient: { mrn, name, gender, born: birthEstimated ? `about ${birthDate.slice(0, 4)}` : birthDate },

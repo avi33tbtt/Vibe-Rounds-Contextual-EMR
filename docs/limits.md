@@ -18,6 +18,10 @@
 
 - Form rules and limits are demo values, shown as drafts until reviewed.
 - Terminology is a small unverified demo set unless real files are loaded.
+- Safety checks use a short demo list (`apps/api/data/demo-safety.json`): no dose, age, kidney or pregnancy
+  checks, and only the pairs and the one allergy group listed. They run when a prescription is issued, not when a
+  medicine or an allergy is typed into the record lists (`safety-checks`).
+- A prescribed medicine stays current until its days run out; one recorded without days stays current.
 - Units are not converted. Another unit is stored as entered and flagged (`responses`).
 - Patient-reported values are not checked by the clinic. They are marked in records, charts and exports
   (`patient-data`, `patient-charts`). The analytics apps do not filter on the mark.

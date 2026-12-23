@@ -1,0 +1,34 @@
+{
+  "name": "Demo safety list",
+  "note": "A few well-known pairs for the demo medicines, written for this EMR. Not reviewed, not complete, not for clinical use.",
+  "ingredients": [
+    {"id":"metformin","codes":["861007"],"names":["metformin","glucophage"]},
+    {"id":"insulin glargine","codes":["311041"],"names":["insulin glargine","glargine","lantus"]},
+    {"id":"lisinopril","codes":["314077"],"names":["lisinopril","zestril"]},
+    {"id":"amlodipine","codes":["197361"],"names":["amlodipine","norvasc"]},
+    {"id":"losartan","codes":["979492"],"names":["losartan","cozaar"]},
+    {"id":"atorvastatin","codes":["617310"],"names":["atorvastatin","lipitor"]},
+    {"id":"salbutamol","codes":["745752"],"names":["salbutamol","albuterol","ventolin"]},
+    {"id":"sertraline","codes":["312938"],"names":["sertraline","zoloft"]},
+    {"id":"aspirin","codes":["243670"],"names":["aspirin","acetylsalicylic acid"]},
+    {"id":"clopidogrel","codes":["309362"],"names":["clopidogrel","plavix"]},
+    {"id":"furosemide","codes":["310429"],"names":["furosemide","lasix"]},
+    {"id":"warfarin","codes":["855332"],"names":["warfarin","coumadin"]},
+    {"id":"apixaban","codes":["1364430"],"names":["apixaban","eliquis"]},
+    {"id":"amoxicillin","codes":["308191"],"names":["amoxicillin","amoxil"]}
+  ],
+  "allergyGroups": [
+    {"names":["penicillin"],"covers":["amoxicillin"]}
+  ],
+  "interactions": [
+    {"pair":["warfarin","aspirin"],"effect":"Higher risk of bleeding."},
+    {"pair":["warfarin","clopidogrel"],"effect":"Higher risk of bleeding."},
+    {"pair":["warfarin","apixaban"],"effect":"Two anticoagulants: serious risk of bleeding."},
+    {"pair":["warfarin","sertraline"],"effect":"Higher risk of bleeding."},
+    {"pair":["warfarin","amoxicillin"],"effect":"May raise the INR."},
+    {"pair":["apixaban","aspirin"],"effect":"Higher risk of bleeding."},
+    {"pair":["apixaban","clopidogrel"],"effect":"Higher risk of bleeding."},
+    {"pair":["aspirin","clopidogrel"],"effect":"Higher risk of bleeding."},
+    {"pair":["lisinopril","losartan"],"effect":"Risk of kidney injury and high potassium."}
+  ]
+}
