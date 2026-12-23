@@ -5,6 +5,7 @@ import Assignments from './Assignments.jsx';
 import Invite from './Invite.jsx';
 import Offers from './Offers.jsx';
 import FormEntry from './FormEntry.jsx';
+import Reported from './Reported.jsx';
 
 const blank = { name: '', gender: 'unknown', birthDate: '', phone: '' };
 
@@ -55,6 +56,7 @@ export default function Patients({ role }) {
       {open && <h3>{open.name} ({open.mrn}) {open.gender} {open.birthDate}</h3>}
       {open && ['doctor', 'nurse'].includes(role) && <Invite key={`invite|${open.id}`} patientId={open.id} />}
       {open && ['doctor', 'nurse'].includes(role) && <Assignments key={`assign|${open.id}`} patientId={open.id} canWrite={role === 'doctor'} />}
+      {open && ['doctor', 'nurse'].includes(role) && <Reported key={`reported|${open.id}|${changes}`} patientId={open.id} />}
       {open && ['doctor', 'nurse'].includes(role) && <Offers key={`${open.id}|${changes}|${saves}`} patientId={open.id} onOpen={(o) => setRequest({ ...o })} />}
       {open && ['doctor', 'nurse'].includes(role) && <FormEntry key={open.id} patientId={open.id} request={request} onSaved={() => setSaves((n) => n + 1)} />}
       {open && ['doctor', 'nurse'].includes(role) && <Records key={saves} patientId={open.id} role={role} onChange={() => setChanges((n) => n + 1)} />}

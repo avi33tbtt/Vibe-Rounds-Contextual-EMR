@@ -13,5 +13,6 @@ export function summary(r) {
   const concept = r.code || r.vaccineCode || r.medicationCodeableConcept;
   const value = r.valueQuantity ? `${r.valueQuantity.value} ${r.valueQuantity.unit || ''}` : r.valueString ?? r.valueBoolean ?? '';
   const when = r.period?.start || r.onsetDateTime || r.effectiveDateTime || r.performedDateTime || r.occurrenceDateTime || r.recordedDate || r.authoredOn || '';
-  return [concept?.text || r.class?.code, String(value), when.slice(0, 10)].filter(Boolean).join(' · ');
+  const reported = r.meta?.tag?.some((t) => t.code === 'patient-reported') && '◇ patient-reported';
+  return [concept?.text || r.class?.code, String(value), when.slice(0, 10), reported].filter(Boolean).join(' · ');
 }

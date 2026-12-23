@@ -2,6 +2,7 @@
 const express = require('express');
 const { isError } = require('../records/corrections');
 const { findPatient } = require('../records/patients');
+const { isPatientReported } = require('../patient/mark');
 
 const DAYS = 90;
 
@@ -28,7 +29,7 @@ function recentRoutes(pool) {
       recent[key] = {
         value: r.valueQuantity?.value ?? r.valueString ?? r.valueBoolean,
         unit: r.valueQuantity?.unit, date: r.effectiveDateTime.slice(0, 10),
-        source: form ? `form: ${form}` : 'entered directly'
+        source: isPatientReported(r) ? 'reported by the patient' : form ? `form: ${form}` : 'entered directly'
       };
     }
     res.json({ recent });
