@@ -3,6 +3,7 @@ const { createPool } = require('./db');
 const { migrate } = require('./migrate');
 const { createServer } = require('./listen');
 const { scheduleBackups } = require('./ops/backups');
+const { alert } = require('./ops/alerts');
 
 const port = Number(process.env.PORT) || 3000;
 // beyond this machine only with TLS, see listen.js
@@ -12,7 +13,7 @@ const pool = createPool();
 
 async function start() {
   if (pool) await migrate(pool);
-  if (pool) scheduleBackups();
+  if (pool) scheduleBackups(process.env, (err) => alert('backup.failed', { code: err.code }));
   const server = createServer(createApp({ pool }), host);
   server.on('error', (err) => {
     console.error(err.message);

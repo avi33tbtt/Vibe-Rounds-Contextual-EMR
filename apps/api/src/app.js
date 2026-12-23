@@ -35,6 +35,7 @@ const { facilityRoutes } = require('./admin/facility');
 const { accessRoutes, emergencyRoutes } = require('./admin/permissions');
 const { reportRoutes } = require('./admin/reports');
 const { dataRoutes } = require('./admin/data');
+const { alert, scrub } = require('./ops/alerts');
 const { moduleOff } = require('./admin/areas');
 const { authRoutes, requireUser } = require('./auth/routes');
 
@@ -45,7 +46,8 @@ function createApp({ pool, env = process.env } = {}) {
   app.get('/api/health', async (req, res) => {
     let db = 'not configured';
     if (pool) db = await pool.query('select 1').then(() => 'up', () => 'down');
-    res.json({ status: 'ok', db });
+    // a monitor only needs the status code
+    res.status(db === 'down' ? 503 : 200).json({ status: db === 'down' ? 'failing' : 'ok', db });
   });
 
   // everything below needs a signed-in user; without a database there are no users
@@ -123,6 +125,7 @@ function createApp({ pool, env = process.env } = {}) {
     // 4xx messages are written by us and are safe to show
     if (err.status >= 400 && err.status < 500) return res.status(err.status).json({ error: err.message });
     console.error(err.message);
+    alert('server.error', { method: req.method, path: scrub(req.originalUrl), code: err.code }, env);
     res.status(500).json({ error: 'server error' });
   });
 

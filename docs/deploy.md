@@ -26,8 +26,19 @@ For a demo, use `npm run seed:demo` in place of `create:user` (see the README).
 
 ## Upgrade
 
-Back up, `git pull`, `npm ci`, build the web app, restart. New migrations run at start. There are no down
-migrations: to go back, restore the backup into an empty database and run the old version.
+```sh
+tools/upgrade.sh /path/to/backups   # then restart the service
+```
+
+It backs up, pulls, installs, builds and applies migrations. If any step fails it puts the old code back and
+rebuilds it. Migrations run in one transaction, so a failed one leaves the database as it was. There are no down
+migrations: to undo an upgrade that succeeded, restore the backup into an empty database and run the old version.
+
+## Monitor
+
+- Have a monitor call `/api/health` every minute. It answers 503 when the database is down; no answer means the
+  server is down, which only an outside monitor can tell.
+- Set `EMR_ALERT_URL` to a webhook. Server errors and failed backups are posted there, without patient data.
 
 ## Back up
 

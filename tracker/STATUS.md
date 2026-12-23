@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** E15  
-**Next task:** E15.4  
+**Next task:** E15.5  
 **Blocked:** E15.1, E15.2 (see Notes)
 
 Work the phases in the order listed, not by number.
@@ -23,5 +23,5 @@ Work the phases in the order listed, not by number.
 | [E12](E12.md) | Inpatient | 4/4 |
 | [E13](E13.md) | Billing and pharmacy | 4/4 |
 | [E14](E14.md) | Administration and reports | 4/4 |
-| [E15](E15.md) | Production hardening | 1/5 |
+| [E15](E15.md) | Production hardening | 2/5 |
 | [E16](E16.md) | Go-live gates | 0/5 |
