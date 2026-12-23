@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
+import Invoices from './Invoices.jsx';
+import DayClose from './DayClose.jsx';
 
 const blank = { name: '', price: '', system: '', code: '' };
 
@@ -44,6 +46,8 @@ export default function Billing({ role, patient }) {
           {account.unpriced.length > 0 && <p role="alert">No price for: {account.unpriced.map((o) => o.display).join('; ')}</p>}
         </div>
       )}
+      {patient && <Invoices patientId={patient.id} role={role} onChange={load} version={account} />}
+      <DayClose />
       <h3>Price list</h3>
       {role === 'admin' && (
         <form onSubmit={add}>

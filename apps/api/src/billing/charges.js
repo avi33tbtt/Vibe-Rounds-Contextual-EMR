@@ -6,6 +6,7 @@ const { inTransaction } = require('../records/routes');
 const { requireUser } = require('../auth/routes');
 const { audit } = require('../auth/audit');
 const { number } = require('../orders/state');
+const { moneyRoutes } = require('./money');
 
 // by code when both have one, otherwise by the name as written
 const MATCH = `p.active and ((o.code is not null and p.system = o.system and p.code = o.code) or (p.code is null and lower(p.name) = lower(o.display)))`;
@@ -13,7 +14,7 @@ const MATCH = `p.active and ((o.code is not null and p.system = o.system and p.c
 async function makeCharges(db, user, patientId) {
   await db.query(
     `update charge c set voided_at = now(), void_reason = 'order cancelled' from clinical_order o
-     where o.id = c.order_id and c.patient_id = $1 and o.status = 'cancelled' and c.voided_at is null`, [patientId]
+     where o.id = c.order_id and c.patient_id = $1 and o.status = 'cancelled' and c.voided_at is null and c.invoice_id is null`, [patientId]
   );
   // a coded price wins over a name; the unique order_id makes a repeat harmless
   const added = await db.query(
@@ -92,6 +93,8 @@ function billingRoutes(pool) {
     });
     res.json({ added, ...(await account(pool, patient.id)) });
   });
+
+  moneyRoutes(router, pool);
 
   return router;
 }
