@@ -1,0 +1,8 @@
+/* history beside the note; one column on a narrow screen */
+.visit-columns { display: grid; grid-template-columns: minmax(14rem, 1fr) 2fr; gap: 1.5rem; }
+.visit .note, .visit .note textarea { display: block; width: 100%; box-sizing: border-box; }
+.visit-columns p { white-space: pre-wrap; }
+/* each vital keeps its label with its box */
+.visit fieldset label { display: inline-block; margin: 0 1.5rem 0.5rem 0; }
+.visit fieldset input { width: 6rem; }
+@media (max-width: 700px) { .visit-columns { grid-template-columns: 1fr; } }
