@@ -20,7 +20,7 @@ async function patientSetup(t) {
     const task = (fieldId) => tasks.find((x) => x.field.id === fieldId).assignmentId;
     return { id, token, tasks, task };
   }
-  return { pool, doctor, phr, addPatient };
+  return { pool, doctor, phr, addPatient, server };
 }
 
 module.exports = { patientSetup };

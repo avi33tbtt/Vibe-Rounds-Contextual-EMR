@@ -7,6 +7,7 @@ A complete EMR (front desk to billing) with contextual entry forms, a patient PH
 - [Plan](PLAN.md)
 - [Deploy, back up and restore](docs/deploy.md)
 - [Patient API](docs/patient-api.md)
+- [Security](docs/security.md) and [limits](docs/limits.md)
 
 ## Run
 
