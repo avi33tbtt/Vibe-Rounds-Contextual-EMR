@@ -4,7 +4,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { testApp } = require('../apps/api/test/test-app');
 const { loadDemo } = require('../apps/api/src/load-demo');
+const { loadContext, pseudonym } = require('../apps/api/src/export/deidentify');
 const { TABLES, readResources } = require('../apps/api/src/export/resources');
+
+// one patient's events as the EMR holds them: type, day, code, value
+const EVENT = {
+  Condition: ['condition', (r) => r.onsetDateTime || r.recordedDate], MedicationStatement: ['medication', (r) => r.effectiveDateTime],
+  Observation: ['lab', (r) => r.effectiveDateTime], Procedure: ['procedure', (r) => r.performedDateTime],
+  Encounter: ['encounter', (r) => r.period.start], Immunization: ['immunization', (r) => r.occurrenceDateTime]
+};
+const event = (r) => {
+  const [type, when] = EVENT[r.resourceType];
+  const code = r.class?.code || (r.code || r.vaccineCode || r.medicationCodeableConcept)?.coding?.[0]?.code;
+  return [type, when(r).slice(0, 10), code || null, r.valueQuantity?.value ?? null];
+};
 
 async function main(out) {
   const done = [];
@@ -36,7 +49,14 @@ async function main(out) {
     const code = r.code.coding?.[0]?.code;
     if (code) codes[code] = (codes[code] || 0) + 1;
   }
-  fs.writeFileSync(`${out}.expected.json`, JSON.stringify({ counts, codes }, null, 2));
+  const real = held.find((r) => r.resourceType === 'Patient').id;
+  const theirs = await readResources(pool, [real]);
+  const timeline = {
+    patient: pseudonym((await loadContext(pool)).key, real),
+    events: theirs.filter((r) => EVENT[r.resourceType]).map(event),
+    allergies: theirs.filter((r) => r.resourceType === 'AllergyIntolerance').length
+  };
+  fs.writeFileSync(`${out}.expected.json`, JSON.stringify({ counts, codes, timeline }, null, 2));
   for (const fn of done.reverse()) await fn();
 }
 

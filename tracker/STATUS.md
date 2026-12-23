@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** E4  
-**Next task:** E4.2  
+**Next task:** E4.3  
 **Blocked:** none
 
 Work the phases in the order listed, not by number.
@@ -13,7 +13,7 @@ Work the phases in the order listed, not by number.
 | [E1](E1.md) | Records | 6/6 |
 | [E2](E2.md) | Forms | 6/6 |
 | [E3](E3.md) | FHIR export | 4/4 |
-| [E4](E4.md) | Check in analytics apps | 1/4 |
+| [E4](E4.md) | Check in analytics apps | 2/4 |
 | [E5](E5.md) | Context and Marketplace | 0/4 |
 | [E6](E6.md) | Patient API and assignment | 0/5 |
 | [E7](E7.md) | Demo release | 0/4 |
