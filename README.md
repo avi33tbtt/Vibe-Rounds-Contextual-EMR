@@ -1,6 +1,6 @@
 # Vibe Rounds Contextual EMR
 
-**Demo data only. Not yet for clinical use.** Early build: forms format, terminology, sign-in and clinical tables.
+**Demo data only. Not yet for clinical use.** Early build: terminology, sign-in, patients, clinical records and form import.
 
 A complete EMR (front desk to billing) with contextual entry forms, a patient PHR app, and a feed to the Vibe Rounds analytics apps.
 

@@ -1,0 +1,25 @@
+const express = require('express');
+const { importForm, COLUMNS } = require('./import');
+const { requireUser } = require('../auth/routes');
+const { bad } = require('../records/values');
+
+function formRoutes(pool) {
+  const router = express.Router();
+
+  router.get('/', async (_req, res) => {
+    const { rows } = await pool.query(`select ${COLUMNS} from form_definition order by form_id, id desc`);
+    res.json({ forms: rows });
+  });
+
+  // the file travels as a string, so the checksum is taken over exactly what was sent
+  router.post('/', requireUser(pool, 'admin'), express.json({ limit: '600kb' }), async (req, res) => {
+    const { text, checksum } = req.body || {};
+    if (typeof text !== 'string' || !text || text.length > 500000) throw bad('Send the form file, up to 500 kB.');
+    const result = await importForm(pool, text, { checksum, user: req.user });
+    res.status(result.added ? 201 : 200).json(result);
+  });
+
+  return router;
+}
+
+module.exports = { formRoutes };

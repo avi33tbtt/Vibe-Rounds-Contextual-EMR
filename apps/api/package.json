@@ -10,6 +10,7 @@
     "load:file": "node src/terminology/load.js"
   },
   "dependencies": {
+    "@emr/core": "0.1.0",
     "express": "^5.3.0",
     "pg": "^8.23.1"
   }

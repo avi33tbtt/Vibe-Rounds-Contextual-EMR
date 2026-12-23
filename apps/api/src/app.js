@@ -3,6 +3,7 @@ const { searchConcepts } = require('./concepts');
 const { terminologyRoutes } = require('./terminology/routes');
 const { searchOnline } = require('./terminology/online');
 const { patientRoutes } = require('./records/patients');
+const { formRoutes } = require('./forms/routes');
 const { recordRoutes } = require('./records/routes');
 const { authRoutes, requireUser } = require('./auth/routes');
 
@@ -22,9 +23,10 @@ function createApp({ pool, env = process.env } = {}) {
     app.use('/api/concepts', requireUser(pool));
     app.use('/api/terminology', requireUser(pool, 'admin'), terminologyRoutes(pool, env));
     app.use('/api/patients/:id/records', requireUser(pool), recordRoutes(pool));
+    app.use('/api/forms', requireUser(pool), formRoutes(pool));
     app.use('/api/patients', requireUser(pool), patientRoutes(pool));
   } else {
-    app.use(['/api/auth', '/api/concepts', '/api/terminology', '/api/patients'], (_req, res) => {
+    app.use(['/api/auth', '/api/concepts', '/api/terminology', '/api/patients', '/api/forms'], (_req, res) => {
       res.status(503).json({ error: 'database not configured' });
     });
   }
