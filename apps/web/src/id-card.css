@@ -1,8 +1,3 @@
-/* the size of a bank card; printing shows the card alone */
+/* the size of a bank card */
 .id-card { width: 85.6mm; height: 54mm; box-sizing: border-box; padding: 5mm; border: 1px solid; border-radius: 3mm; display: flex; flex-direction: column; justify-content: space-between; }
 .id-number { font-size: 1.6rem; font-family: monospace; }
-@media print {
-  body * { visibility: hidden; }
-  .id-card, .id-card * { visibility: visible; }
-  .id-card { position: fixed; top: 0; left: 0; }
-}

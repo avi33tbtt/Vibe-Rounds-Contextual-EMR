@@ -30,8 +30,11 @@ function keptInput(r) {
   };
 }
 
+// marks a medicine record that a prescription wrote
+const PRESCRIPTION = 'urn:emr:prescription';
+
 // locks the row, refuses a second error mark and copies it to history
-async function keepOld(client, { table, patientId, id, action, reason, user }) {
+async function keepOld(client, { table, patientId, id, action, reason, user, prescription = false }) {
   const why = text(reason, 'A reason', { max: 500, required: true });
   const { rows } = await client.query(
     `select json_content as resource, to_jsonb(t) as row from ${table} t where fhir_resource_id = $1 and patient_id = $2 for update`,
@@ -39,6 +42,10 @@ async function keepOld(client, { table, patientId, id, action, reason, user }) {
   );
   if (!rows.length) throw bad('No such record.', 404);
   if (isError(rows[0].resource)) throw bad('This record is marked entered in error and cannot be changed.', 409);
+  // otherwise the record and the printed prescription could say different things
+  if (!prescription && rows[0].resource.identifier?.some((i) => i.system === PRESCRIPTION)) {
+    throw bad('This medicine is on a prescription. Cancel the prescription and write a new one.', 409);
+  }
   await client.query(
     'insert into record_history (kind, fhir_resource_id, action, reason, old_row, changed_by) values ($1, $2, $3, $4, $5, $6)',
     [table, id, action, why, rows[0].row, user.id]
@@ -46,4 +53,4 @@ async function keepOld(client, { table, patientId, id, action, reason, user }) {
   return rows[0].resource;
 }
 
-module.exports = { isError, markError, keptInput, keepOld };
+module.exports = { isError, markError, keptInput, keepOld, PRESCRIPTION };

@@ -8,6 +8,7 @@ const { patientRoutes } = require('./records/patients');
 const { mergeRoutes } = require('./records/merge');
 const { appointmentRoutes } = require('./front/appointments');
 const { visitRoutes } = require('./visits/routes');
+const { prescriptionRoutes } = require('./prescribing/routes');
 const { templateRoutes } = require('./visits/templates');
 const { queueRoutes } = require('./front/queue');
 const { formRoutes } = require('./forms/routes');
@@ -45,6 +46,7 @@ function createApp({ pool, env = process.env } = {}) {
     app.use('/api/patients/:id/reported', requireUser(pool, 'doctor', 'nurse'), reportedRoutes(pool));
     app.use('/api/patients/:id/records', requireUser(pool), recordRoutes(pool));
     app.use('/api/patients/:id/visits', requireUser(pool, 'doctor', 'nurse'), visitRoutes(pool));
+    app.use('/api/patients/:id/prescriptions', requireUser(pool, 'doctor', 'nurse'), prescriptionRoutes(pool, env));
     app.use('/api/patients/:id/responses', requireUser(pool, 'doctor', 'nurse'), responseRoutes(pool));
     app.use('/api/patients/:id/offers', requireUser(pool, 'doctor', 'nurse'), offerRoutes(pool));
     app.use('/api/patients/:id/recent', requireUser(pool, 'doctor', 'nurse'), recentRoutes(pool));

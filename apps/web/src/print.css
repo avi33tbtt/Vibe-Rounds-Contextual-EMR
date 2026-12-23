@@ -1,0 +1,4 @@
+/* everything that is neither the printed part nor around it is left out */
+@media print {
+  body:has(.printing) *:not(:has(.printing), .printing, .printing *) { display: none !important; }
+}
