@@ -32,3 +32,11 @@
 
 One facility per install. No load test has been run. Restore was tried once on one machine
 ([deploy](deploy.md)).
+
+## Orders and results (E11)
+
+- Reference and critical limits are a small demo set of adult values. They are not verified and ignore age and sex.
+- A number in a unit other than the listed one is refused. Nothing is converted.
+- There is no laboratory role, and the doctor who entered a result may also verify it.
+- A verified lab result has no correction screen of its own; mark the observation entered-in-error under records.
+- The critical inbox is shared by all doctors and nurses. Nothing is sent by message or phone.

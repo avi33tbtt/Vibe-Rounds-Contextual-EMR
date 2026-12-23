@@ -10,6 +10,7 @@ const { audit } = require('../auth/audit');
 const { catalogue, CATEGORY } = require('./catalogue');
 const { number, logState, lockOrder, moveOrder } = require('./state');
 const { RESULT } = require('./result-view');
+const { imagingRoutes } = require('./imaging');
 
 const ORDER = `o.id, o.encounter_id as "visitId", o.category, ${RESULT}, o.display, o.priority, o.note, o.status,
   u.username as "orderedBy", o.ordered_at as "orderedAt",
@@ -25,7 +26,7 @@ async function patientOrders(db, patientId) {
 
 function orderRoutes(pool) {
   const router = express.Router({ mergeParams: true });
-  router.use(express.json({ limit: '10kb' }));
+  const small = express.json({ limit: '10kb' });
   const doctor = requireUser(pool, 'doctor');
 
   router.get('/', async (req, res) => {
@@ -40,7 +41,7 @@ function orderRoutes(pool) {
     res.json({ tests: await catalogue(pool, category, q) });
   });
 
-  router.post('/', doctor, async (req, res) => {
+  router.post('/', doctor, small, async (req, res) => {
     const patient = await findPatient(pool, req.params.id);
     const { visitId, category, priority = 'routine' } = req.body || {};
     if (!Object.hasOwn(CATEGORY, category)) throw bad('Choose lab or imaging.');
@@ -65,7 +66,7 @@ function orderRoutes(pool) {
     res.status(201).json({ id });
   });
 
-  router.post('/:orderId/cancel', doctor, async (req, res) => {
+  router.post('/:orderId/cancel', doctor, small, async (req, res) => {
     const patient = await findPatient(pool, req.params.id);
     const reason = text(req.body?.reason, 'A reason', { max: 500, required: true });
     await inTransaction(pool, async (client) => {
@@ -75,6 +76,8 @@ function orderRoutes(pool) {
     });
     res.json({ cancelled: number(req.params.orderId) });
   });
+
+  imagingRoutes(router, pool);
 
   return router;
 }

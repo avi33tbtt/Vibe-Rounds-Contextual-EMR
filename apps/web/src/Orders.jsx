@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 import ResultLine from './ResultLine.jsx';
+import ImagingReport from './ImagingReport.jsx';
 
 export default function Orders({ patientId, visitId, canWrite }) {
   const path = `/patients/${patientId}/orders`;
@@ -60,6 +61,9 @@ export default function Orders({ patientId, visitId, canWrite }) {
             {o.display} ({o.priority}): <strong>{o.status}</strong> <ResultLine result={o.result} />
             {canWrite && ['ordered', 'collected', 'received'].includes(o.status)
               && <button type="button" onClick={() => cancel(o.id)}>Cancel</button>}
+            {o.category === 'imaging' && o.status !== 'cancelled' && (
+              <ImagingReport path={path} patientId={patientId} order={o} canWrite={canWrite} onDone={load} />
+            )}
           </li>
         ))}
       </ul>

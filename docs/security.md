@@ -21,6 +21,7 @@ A passing test is not an independent security review; that is E15.2.
 | Each export is logged with who, scope and patient count | `export-routes` |
 | Only admin and doctor can merge or undo; a merged-away record refuses reads, writes and patient sign-in | `merge` |
 | Attached files open only for doctor and nurse, only under their own patient, and each read is logged; the type is read from the content (PDF, PNG, JPEG) | `documents` |
+| Orders, lab worklist and critical results are for doctor and nurse only; only a doctor orders, verifies and acknowledges; order history and critical alerts cannot be removed | `orders`, `worklist`, `results`, `critical`, `imaging` |
 | A server error does not send database details | `security` |
 | Terminology files are read only from the terminology folder | `load-file` |
 | A Marketplace form whose checksum differs is refused | `marketplace` |
