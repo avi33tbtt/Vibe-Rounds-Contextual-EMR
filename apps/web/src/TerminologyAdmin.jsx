@@ -56,7 +56,7 @@ export default function TerminologyAdmin() {
     <section>
       <h2>Terminology</h2>
       {error && <p role="alert">{error}</p>}
-      <label>Add a file <input type="file" accept=".txt,.csv,.rrf,.gz" onChange={upload} /></label>
+      <label>Add a file <input type="file" accept=".txt,.csv,.rrf,.json,.gz" onChange={upload} /></label>
       <form onSubmit={load}>
         <label>File <select value={form.file} onChange={pick} required>
           <option value="">choose</option>

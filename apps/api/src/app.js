@@ -1,6 +1,7 @@
 const express = require('express');
 const { searchConcepts } = require('./concepts');
 const { terminologyRoutes } = require('./terminology/routes');
+const { searchOnline } = require('./terminology/online');
 
 function createApp({ pool, env = process.env } = {}) {
   const app = express();
@@ -19,6 +20,15 @@ function createApp({ pool, env = process.env } = {}) {
       return res.status(400).json({ error: 'each parameter may be given once' });
     }
     res.json({ concepts: await searchConcepts(pool, { q, system, category, limit }) });
+  });
+
+  // separate from the local search, so entry never waits for an outside server
+  app.get('/api/concepts/online', async (req, res) => {
+    const { q, system } = req.query;
+    if ([q, system].some((v) => v !== undefined && typeof v !== 'string')) {
+      return res.status(400).json({ error: 'each parameter may be given once' });
+    }
+    res.json(await searchOnline({ q, system }, { env }));
   });
 
   if (pool) app.use('/api/terminology', terminologyRoutes(pool, env));

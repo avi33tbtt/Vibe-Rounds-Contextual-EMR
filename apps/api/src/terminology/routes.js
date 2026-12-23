@@ -9,8 +9,10 @@ const { pipeline } = require('node:stream/promises');
 const { bad, terminologyDir, resolveInside, readLines } = require('./files');
 const { TYPES, detectType } = require('./formats');
 const { loadFile } = require('./load');
+const { loadFromBundle } = require('./from-data');
 
-const NAME_OK = /^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(txt|csv|rrf)(\.gz)?$/i;
+const NAME_OK = /^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(txt|csv|rrf|json)(\.gz)?$/i;
+const BUNDLE = 'fhir-bundle';
 const text = (v) => (typeof v === 'string' ? v.trim().slice(0, 300) : '');
 
 async function listFiles(env) {
@@ -25,13 +27,14 @@ async function listFiles(env) {
     if (/\.csv(\.gz)?$/i.test(name)) {
       try { for await (const line of readLines(real)) { first = line; break; } } catch { /* no hint */ }
     }
-    files.push({ name, size: fs.statSync(real).size, type: detectType(name, first) });
+    const type = /\.json(\.gz)?$/i.test(name) ? BUNDLE : detectType(name, first);
+    files.push({ name, size: fs.statSync(real).size, type });
   }
   return files;
 }
 
 async function receive(req, name, env) {
-  if (!NAME_OK.test(name)) throw bad('Use letters, digits, dot, dash or underscore, ending in .txt, .csv or .rrf (optionally .gz).');
+  if (!NAME_OK.test(name)) throw bad('Use letters, digits, dot, dash or underscore, ending in .txt, .csv, .rrf or .json (optionally .gz).');
   if (!req.is('application/octet-stream')) throw bad('Send the file as application/octet-stream.', 415);
   const dir = terminologyDir(env);
   const limit = Number(env.TERMINOLOGY_MAX_BYTES) || 2 * 1024 ** 3;
@@ -61,6 +64,7 @@ function terminologyRoutes(pool, env = process.env) {
 
   router.get('/files', async (_req, res) => {
     const types = Object.entries(TYPES).map(([id, t]) => ({ id, label: t.label, needsSystem: !t.system }));
+    types.push({ id: BUNDLE, label: 'Codes from data (FHIR Bundle JSON)', needsSystem: false });
     res.json({ files: await listFiles(env), types });
   });
 
@@ -95,7 +99,8 @@ function terminologyRoutes(pool, env = process.env) {
     options.replace = body.replace === true;
     const current = { file: options.file, type: options.type, status: 'running', error: null, result: null };
     job = current;
-    loadFile(pool, options, env).then(
+    const work = options.type === BUNDLE ? loadFromBundle(pool, options.file, env) : loadFile(pool, options, env);
+    work.then(
       (result) => Object.assign(current, { status: 'done', result }),
       (err) => {
         // our own messages are safe to show; database errors are only logged

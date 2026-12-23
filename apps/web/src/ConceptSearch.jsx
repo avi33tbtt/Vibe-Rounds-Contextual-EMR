@@ -16,6 +16,21 @@ export default function ConceptSearch() {
     return () => abort.abort();
   }, [q]);
 
+  const [online, setOnline] = useState({ concepts: [], failed: [] });
+
+  useEffect(() => {
+    setOnline({ concepts: [], failed: [] });
+    if (q.trim().length < 3) return undefined;
+    const abort = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`/api/concepts/online?${new URLSearchParams({ q })}`, { signal: abort.signal })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((body) => body && setOnline(body))
+        .catch(() => {});
+    }, 400);
+    return () => { clearTimeout(timer); abort.abort(); };
+  }, [q]);
+
   return (
     <section>
       <label>
@@ -30,6 +45,14 @@ export default function ConceptSearch() {
           </li>
         ))}
       </ul>
+      {online.failed.length > 0 && <p>Some test servers did not answer.</p>}
+      {online.concepts.length > 0 && (
+        <ul>
+          {online.concepts.map((c) => (
+            <li key={`${c.system}|${c.code}`}>{c.display} <code>{c.code}</code> <strong>[test server: {c.source}]</strong></li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
