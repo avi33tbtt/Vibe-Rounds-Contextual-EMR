@@ -54,3 +54,6 @@ One facility per install. No load test has been run. Restore was tried once on o
 - Charges are made when the front desk or an administrator asks, not automatically. A cancelled order's charge is voided at the next request.
 - No prices are shipped, and there is no currency or tax yet; those belong in a country pack.
 - The front desk sees the names of ordered tests in order to bill them.
+- Claims use one generic layout, `emr-claim/1`. It is not accepted by any real insurer as it stands.
+- Pharmacy: there is no pharmacist role yet; nurses and administrators dispense. The quantity is typed, not worked out from the
+  prescription, and dispensing creates no charge. Stock is matched by code, or by exact name when there is no code.

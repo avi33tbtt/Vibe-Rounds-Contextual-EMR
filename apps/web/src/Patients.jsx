@@ -12,6 +12,7 @@ import Documents from './Documents.jsx';
 import Visit from './Visit.jsx';
 import Queue from './Queue.jsx';
 import Billing from './Billing.jsx';
+import Pharmacy from './Pharmacy.jsx';
 import Inpatient from './Inpatient.jsx';
 import LabWorklist from './LabWorklist.jsx';
 import CriticalInbox from './CriticalInbox.jsx';
@@ -55,6 +56,7 @@ export default function Patients({ role, username }) {
       {['doctor', 'nurse'].includes(role) && <LabWorklist role={role} onOpen={show} />}
       {['admin', 'doctor', 'nurse'].includes(role) && <Inpatient role={role} patient={open} onOpen={show} />}
       {['admin', 'frontdesk'].includes(role) && <Billing key={`billing|${open?.id}`} role={role} patient={open} />}
+      {['admin', 'nurse'].includes(role) && <Pharmacy key={`rx|${open?.id}`} role={role} patient={open} />}
       <Appointments patient={open} role={role} username={username} />
       <section aria-label="Patients">
         <h2>Patients</h2>
