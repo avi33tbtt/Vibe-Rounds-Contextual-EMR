@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 import BedSetup from './BedSetup.jsx';
+import Stay from './Stay.jsx';
 
 export default function Inpatient({ role, patient, onOpen }) {
   const clinical = role !== 'admin';
@@ -9,6 +10,7 @@ export default function Inpatient({ role, patient, onOpen }) {
   const [bedId, setBedId] = useState('');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
+  const [stay, setStay] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -54,7 +56,9 @@ export default function Inpatient({ role, patient, onOpen }) {
         {admissions.map((a) => (
           <li key={a.id}>
             {a.ward} {a.bed}: <button type="button" onClick={() => onOpen(a.patientId)}>{a.name}</button> {a.mrn}, {a.reason}{' '}
+            <button type="button" onClick={() => setStay(stay === a.id ? null : a.id)}>Chart</button>
             <label>Move to <select value="" onChange={transfer(a.id)}><option value="">choose</option>{bedOptions}</select></label>
+            {stay === a.id && <Stay admission={a} role={role} />}
           </li>
         ))}
       </ul>
