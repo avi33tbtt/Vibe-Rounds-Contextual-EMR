@@ -1,14 +1,26 @@
 # Phases
 
-| Phase | Build | Done when |
-|---|---|---|
-| E0 | Skeleton, CI, `vcei-form/1` schema, hand-made DM2 form | Sample passes; bad samples fail |
-| E1 | Sign-in, roles, audit, patients, encounters, core records | A synthetic visit can be recorded |
-| E2 | Import a form file, render, save, rules, calculations | DM2 form saves records and flags values |
-| E3 | FHIR export | No identifiers in the file; column mapping test passes |
-| E4 | Import the export into Case, Cohort, Patterns | All three show the patients; counts agree |
-| E5 | Context matching and Marketplace install | A diabetes diagnosis offers the DM2 form |
-| E6 | Patient API, assignment, doctor charts | A test client's entry appears charted |
-| E7 | Deploy with synthetic data, backup, limits doc | Demo runs end to end |
+Listed in working order. IDs E0 to E7 are unchanged so links from other repos still hold.
 
+| Order | Phase | Build |
+|---|---|---|
+| 1 | E0 | Skeleton and form format |
+| 2 | E8 | Terminology |
+| 3 | E1 | Records |
+| 4 | E2 | Forms |
+| 5 | E3 | FHIR export |
+| 6 | E4 | Check in analytics apps |
+| 7 | E5 | Context and Marketplace |
+| 8 | E6 | Patient API and assignment |
+| 9 | E7 | Demo release |
+| 10 | E9 | Front desk |
+| 11 | E10 | Consultation and prescribing |
+| 12 | E11 | Orders and results |
+| 13 | E12 | Inpatient |
+| 14 | E13 | Billing and pharmacy |
+| 15 | E14 | Administration and reports |
+| 16 | E15 | Production hardening |
+| 17 | E16 | Go-live gates |
+
+E0 to E7 give the contextual EMR demo. E9 to E15 make it a product. E16 gates real patient data.
 VCEI P10 can run beside E0 to E2; E5 needs it and the Marketplace change. The PHR starts after E6, CIP later.

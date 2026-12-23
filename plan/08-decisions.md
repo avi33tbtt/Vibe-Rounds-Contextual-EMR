@@ -1,9 +1,9 @@
 # Limits and open decisions
 
-## First version leaves out
+## Limits
 
-Billing, appointments, orders and lab interfaces, e-prescription, drug interaction checking, ABDM, FHIR SDC,
-multiple hospitals, real patient data.
+Demo data only until E16 passes. Passing tests does not make it clinically safe or legally compliant.
+Product scope: [09-product](09-product.md).
 
 ## Changes needed elsewhere
 
@@ -18,6 +18,8 @@ multiple hospitals, real patient data.
 | Question | Proposed |
 |---|---|
 | Stack | As in the overview |
-| First users | One clinic, adult outpatient type 2 diabetes |
+| First users | One clinic, adult outpatient type 2 diabetes, then general OPD |
+| Country pack | Ask the owner before E9; until then generic |
+| Deployment | One facility per install, on a local server or private cloud |
 | Patient-entered values in exports | Included, marked. The apps do not yet filter on the mark |
 | Patient sign-in | Invite link plus password; no SMS at first |

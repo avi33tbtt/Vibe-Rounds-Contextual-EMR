@@ -13,3 +13,5 @@ Rules: synthetic data only. Never commit keys, tokens or patient data. Keep each
 files small; split them if they grow.
 
 Prompt to use: "Follow AGENT.md and do the next task."
+
+- Terminology: build on demo codes or codes from the data. The owner adds real files later; keep a loader path for them, never commit them, and never guess a code.
