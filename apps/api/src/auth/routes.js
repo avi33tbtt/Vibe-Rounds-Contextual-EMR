@@ -29,6 +29,16 @@ function requireUser(pool, ...roles) {
       await audit(pool, user, 'access.denied', { method: req.method, path: req.originalUrl.split('?')[0] });
       return res.status(403).json({ error: 'Your role does not allow this.' });
     }
+    if (area && user.role !== 'admin') {
+      // loaded here because permissions uses the user code, which loads this folder
+      const { denied } = require('../admin/permissions');
+      const { refused, emergency } = await denied(pool, user, area);
+      if (refused) {
+        await audit(pool, user, 'access.denied', { method: req.method, path: req.originalUrl.split('?')[0], area });
+        return res.status(403).json({ error: 'Your role does not allow this.', area });
+      }
+      if (emergency) await audit(pool, user, 'emergency.use', { area, method: req.method, path: req.originalUrl.split('?')[0] });
+    }
     req.user = user;
     next();
   };
@@ -76,7 +86,8 @@ function authRoutes(pool, env = process.env) {
 
   router.get('/me', requireUser(pool), async (req, res) => res.json({
     user: { username: req.user.username, role: req.user.role },
-    off: (await pool.query('select module from module_off')).rows.map((r) => r.module)
+    off: (await pool.query('select module from module_off')).rows.map((r) => r.module),
+    denied: await require('../admin/permissions').deniedAreas(pool, req.user)
   }));
 
   router.post('/logout', requireUser(pool), async (req, res) => {

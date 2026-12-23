@@ -5,6 +5,8 @@ import FormImport from './FormImport.jsx';
 import Patients from './Patients.jsx';
 import Export from './Export.jsx';
 import SignIn from './SignIn.jsx';
+import AccessAdmin from './AccessAdmin.jsx';
+import Emergency from './Emergency.jsx';
 import FacilityAdmin from './FacilityAdmin.jsx';
 
 export default function App() {
@@ -12,10 +14,13 @@ export default function App() {
 
   const [user, setUser] = useState(null);
   const [off, setOff] = useState([]);
+  const [denied, setDenied] = useState([]);
   // switched-off modules and denied areas are hidden; the API refuses them in any case
   const loadMe = () => fetch('/api/auth/me')
     .then((res) => (res.ok ? res.json() : null))
-    .then((body) => { if (body) { setUser(body.user); setOff(body.off); } })
+    .then((body) => { if (body) { setUser(body.user);
+      setDenied(body.denied);
+      setOff([...body.off, ...body.denied.filter((d) => !d.openUntil).map((d) => d.area)]); } })
     .catch(() => {});
 
   useEffect(() => {
@@ -45,10 +50,11 @@ export default function App() {
       <main>
         {user ? (
           <>
+            {denied.length > 0 && <Emergency denied={denied} onChange={loadMe} />}
             <Patients role={user.role} username={user.username} off={off} />
             <ConceptSearch />
             {['admin', 'doctor'].includes(user.role) && !off.includes('export') && <Export />}
-            {user.role === 'admin' && <><FacilityAdmin onChange={loadMe} /><FormImport /><TerminologyAdmin /></>}
+            {user.role === 'admin' && <><FacilityAdmin onChange={loadMe} /><AccessAdmin /><FormImport /><TerminologyAdmin /></>}
           </>
         ) : <SignIn onUser={loadMe} />}
       </main>
