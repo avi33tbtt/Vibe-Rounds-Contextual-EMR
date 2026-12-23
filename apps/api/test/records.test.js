@@ -72,3 +72,29 @@ test('observations, medicines, procedures, allergies and immunisations save and 
     assert.equal((await doctor(path(kind), body)).status, 400, JSON.stringify(body));
   }
 });
+
+test('correct and mark entered-in-error keep the old value in history', { skip }, async (t) => {
+  const { pool, doctor, path } = await visit(t);
+  const a1c = { system: 'http://loinc.org', code: '4548-4' };
+  const { record } = (await doctor(path('observation'), { concept: a1c, value: 9.4, unit: '%', effective: '2026-01-10' })).body;
+  const at = `${path('observation')}/${record.id}`;
+  assert.equal((await doctor(`${at}/correct`, { value: 7.4 })).status, 400);
+  // the code can be retired and the record can still be corrected
+  await pool.query('delete from concept_source');
+  const fixed = await doctor(`${at}/correct`, { value: 7.4, reason: 'typing mistake' });
+  assert.equal(fixed.status, 200);
+  const [row] = (await pool.query('select value::float as value, unit, code, effective_date::date::text as day from observation')).rows;
+  assert.deepEqual(row, { value: 7.4, unit: '%', code: '4548-4', day: '2026-01-10' });
+
+  assert.equal((await doctor(`${at}/entered-in-error`, { reason: 'wrong patient' })).body.record.resource.status, 'entered-in-error');
+  assert.equal((await doctor(`${at}/correct`, { value: 1, reason: 'x' })).status, 409);
+  const { history } = (await doctor(`${at}/history`)).body;
+  assert.deepEqual(history.map((h) => [h.action, h.reason, h.resource.valueQuantity.value]),
+    [['correct', 'typing mistake', 9.4], ['entered-in-error', 'wrong patient', 7.4]]);
+  await assert.rejects(pool.query('delete from record_history'), /cannot be changed/);
+
+  const dx = (await doctor(path('diagnosis'), { concept: { text: 'Made-up' } })).body.record;
+  const marked = (await doctor(`${path('diagnosis')}/${dx.id}/entered-in-error`, { reason: 'mistake' })).body.record.resource;
+  assert.equal(marked.verificationStatus.coding[0].code, 'entered-in-error');
+  assert.equal(marked.clinicalStatus, undefined);
+});

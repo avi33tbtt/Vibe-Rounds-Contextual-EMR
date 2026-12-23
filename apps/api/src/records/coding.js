@@ -3,7 +3,15 @@ const { bad, text } = require('./values');
 
 const SOURCE = 'urn:emr:code-source';
 
+// a symbol cannot arrive in a request: it carries the coding a record already has, even if that code is now retired
+const KEPT = Symbol('kept coding');
+
 async function concept(db, value, label) {
+  const kept = value?.[KEPT];
+  if (kept) {
+    const { system = null, code = null } = kept.coding?.[0] || {};
+    return { system, code, json: kept };
+  }
   const { system, code } = value || {};
   if (system || code) {
     const { rows } = await db.query(
@@ -23,4 +31,4 @@ async function concept(db, value, label) {
   return { system: null, code: null, json: { text: free } };
 }
 
-module.exports = { concept };
+module.exports = { concept, KEPT };

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from './api.js';
 
 // value is { system, code, label } for a picked code, or { text } when left uncoded
-export default function ConceptPicker({ label, value, onChange }) {
+export default function ConceptPicker({ label, value, onChange, required = true }) {
   const [found, setFound] = useState([]);
   const typed = value?.code ? '' : value?.text || '';
 
@@ -17,7 +17,7 @@ export default function ConceptPicker({ label, value, onChange }) {
 
   return (
     <span>
-      <label>{label} <input value={value?.code ? value.label : typed} onChange={(e) => onChange({ text: e.target.value })} required /></label>
+      <label>{label} <input value={value?.code ? value.label : typed} onChange={(e) => onChange(e.target.value ? { text: e.target.value } : undefined)} required={required} /></label>
       {value?.code ? <code>{value.code}</code> : typed && <em> uncoded</em>}
       {found.map((c) => (
         <button type="button" key={`${c.source}|${c.system}|${c.code}`}
