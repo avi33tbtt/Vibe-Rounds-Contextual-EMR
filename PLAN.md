@@ -15,4 +15,4 @@ Keep each doc file under about 100 lines and open only the file a task needs.
 | Phases | [plan/07-phases.md](plan/07-phases.md) |
 | Limits and open decisions | [plan/08-decisions.md](plan/08-decisions.md) |
 
-Next: create tracker files (`AGENT.md`, `tracker/STATUS.md`, one short file per phase), then start E0.
+To do tasks, start with [AGENT.md](AGENT.md). State: [tracker/STATUS.md](tracker/STATUS.md).
