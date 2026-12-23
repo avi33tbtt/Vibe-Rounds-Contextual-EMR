@@ -4,6 +4,7 @@ const { isError } = require('../records/corrections');
 const { findPatient } = require('../records/patients');
 const { audit } = require('../auth/audit');
 const { bad } = require('../records/values');
+const { notInstalled } = require('./marketplace');
 
 // diagnoses (complaints are recorded as these) and medicines
 async function recordedCodes(db, patientId) {
@@ -33,10 +34,14 @@ function offerRoutes(pool) {
     const codes = await recordedCodes(pool, patient.id);
     const dismissed = new Set((await pool.query('select form_id from form_dismissal where patient_id = $1', [patient.id])).rows.map((r) => r.form_id));
     const offers = [];
-    for (const { formId, version, title, body } of await installedForms(pool)) {
+    const candidates = [
+      ...(await installedForms(pool)).map((f) => ({ ...f, contexts: JSON.parse(f.body).contexts, installed: true })),
+      ...(await notInstalled(pool)).map((f) => ({ ...f, installed: false }))
+    ];
+    for (const { formId, version, title, contexts, installed } of candidates) {
       if (dismissed.has(formId)) continue;
-      const because = JSON.parse(body).contexts.map((c) => codes.get(`${c.system}|${c.code}`)).filter(Boolean);
-      if (because.length) offers.push({ formId, version, title, because });
+      const because = contexts.map((c) => codes.get(`${c.system}|${c.code}`)).filter(Boolean);
+      if (because.length) offers.push({ formId, version, title, because, installed });
     }
     res.json({ offers });
   });
@@ -44,7 +49,7 @@ function offerRoutes(pool) {
   router.post('/:formId/dismiss', async (req, res) => {
     const patient = await findPatient(pool, req.params.id);
     const { formId } = req.params;
-    if (!(await pool.query('select 1 from form_definition where form_id = $1', [formId])).rowCount) throw bad('No such form.', 404);
+    if (!(await pool.query('select 1 from form_definition where form_id = $1 union all select 1 from marketplace_form where form_id = $1', [formId])).rowCount) throw bad('No such form.', 404);
     await pool.query('insert into form_dismissal (patient_id, form_id, dismissed_by) values ($1, $2, $3) on conflict do nothing',
       [patient.id, formId, req.user.id]);
     await audit(pool, req.user, 'offer.dismiss', { patient: patient.id, formId });

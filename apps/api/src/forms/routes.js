@@ -2,7 +2,7 @@ const express = require('express');
 const { importForm, COLUMNS } = require('./import');
 const { requireUser } = require('../auth/routes');
 const { bad } = require('../records/values');
-const { syncForms } = require('./marketplace');
+const { syncForms, refreshIndex, notInstalled, installCached } = require('./marketplace');
 
 async function findForm(db, formId, version) {
   const { rows } = await db.query('select id, body from form_definition where form_id = $1 and version = $2', [String(formId), String(version)]);
@@ -33,6 +33,17 @@ function formRoutes(pool, env = process.env) {
 
   router.post('/sync', requireUser(pool, 'admin'), async (req, res) => {
     res.json(await syncForms(pool, { user: req.user, env }));
+  });
+
+  // looks at the Marketplace without installing anything
+  router.post('/index', requireUser(pool, 'admin'), async (req, res) => {
+    const { refused } = await refreshIndex(pool, { env });
+    res.json({ available: await notInstalled(pool), refused });
+  });
+
+  router.post('/install', requireUser(pool, 'admin'), express.json({ limit: '2kb' }), async (req, res) => {
+    const { formId, version } = req.body || {};
+    res.json(await installCached(pool, { formId, version, user: req.user }));
   });
 
   return router;

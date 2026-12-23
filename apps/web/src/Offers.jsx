@@ -16,7 +16,9 @@ export default function Offers({ patientId, onOpen }) {
   return offers.map((o) => (
     <p key={o.formId}>
       Form offered: <strong>{o.title}</strong> (recorded: {o.because.join(', ')}){' '}
-      <button type="button" onClick={() => onOpen(o)}>Open</button>
+      {o.installed
+        ? <button type="button" onClick={() => onOpen(o)}>Open</button>
+        : <em>in the Marketplace, not installed: ask an administrator. </em>}
       <button type="button" onClick={() => dismiss(o.formId)}>Dismiss</button>
     </p>
   ));
