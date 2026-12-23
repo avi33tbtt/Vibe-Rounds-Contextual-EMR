@@ -1,0 +1,43 @@
+// Builds synthetic patients on a throwaway schema, exports them through the API and notes what the EMR holds.
+// usage: TEST_DATABASE_URL=... node tools/sample-export.js <out.ndjson>
+const fs = require('node:fs');
+const path = require('node:path');
+const { testApp } = require('../apps/api/test/test-app');
+const { loadDemo } = require('../apps/api/src/load-demo');
+const { TABLES, readResources } = require('../apps/api/src/export/resources');
+
+async function main(out) {
+  const done = [];
+  const { pool, signIn } = await testApp({ after: (fn) => done.push(fn) });
+  await loadDemo(pool);
+  const admin = await signIn('admin');
+  await admin('/forms', { text: fs.readFileSync(path.join(__dirname, '../packages/core/forms/dm2-monitoring.json'), 'utf8') });
+  const doctor = await signIn('doctor');
+  for (let n = 1; n <= 5; n += 1) {
+    const { patient } = (await doctor('/patients', { name: `Sample ${n}`, birthDate: `19${60 + n}-03-04`, gender: 'female' })).body;
+    const add = (kind, body) => doctor(`/patients/${patient.id}/records/${kind}`, body);
+    await add('encounter', { start: '2026-01-05' });
+    await add('diagnosis', { concept: { system: 'http://snomed.info/sct', code: '44054006' }, onset: '2020-01-01' });
+    for (const [kind, text] of [['procedure', 'p'], ['immunization', 'v'], ['medication', 'm'], ['allergy', 'a']]) {
+      await add(kind, { concept: { text } });
+    }
+    for (const day of ['2026-01-10', '2026-04-10']) {
+      const saved = await doctor(`/patients/${patient.id}/responses`,
+        { formId: 'dm2-monitoring', version: '0.1.0', effective: day, answers: { hba1c: '7.2', sbp: String(130 + n), dbp: String(80 + n) } });
+      if (saved.status !== 201) throw new Error(saved.body.error);
+    }
+  }
+  const login = await doctor('/exports', { scope: 'all', format: 'bundle' });
+  fs.writeFileSync(out, login.body.entry.map((e) => `${JSON.stringify(e.resource)}\n`).join(''));
+  const held = await readResources(pool);
+  const counts = Object.fromEntries(Object.keys(TABLES).map((t) => [t, held.filter((r) => r.resourceType === TABLES[t]).length]));
+  const codes = {};
+  for (const r of held.filter((x) => x.resourceType === 'Observation')) {
+    const code = r.code.coding?.[0]?.code;
+    if (code) codes[code] = (codes[code] || 0) + 1;
+  }
+  fs.writeFileSync(`${out}.expected.json`, JSON.stringify({ counts, codes }, null, 2));
+  for (const fn of done.reverse()) await fn();
+}
+
+main(process.argv[2]).catch((err) => { console.error(err.message); process.exit(1); });
