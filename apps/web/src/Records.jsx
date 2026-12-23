@@ -3,7 +3,7 @@ import { api } from './api.js';
 import { KINDS, summary } from './record-kinds.js';
 import ConceptPicker from './ConceptPicker.jsx';
 
-function Kind({ patientId, name, canWrite }) {
+function Kind({ patientId, name, canWrite, onChange }) {
   const { title, inputs } = KINDS[name];
   const path = `/patients/${patientId}/records/${name}`;
   const [records, setRecords] = useState([]);
@@ -22,6 +22,7 @@ function Kind({ patientId, name, canWrite }) {
       await api(fixing ? `${path}/${fixing}/correct` : path, form);
       setFixing(null);
       setForm({});
+      onChange();
       await refresh();
     } catch (err) { setError(err.message); }
   };
@@ -32,6 +33,7 @@ function Kind({ patientId, name, canWrite }) {
     setError('');
     try {
       await api(`${path}/${id}/entered-in-error`, { reason });
+      onChange();
       await refresh();
     } catch (err) { setError(err.message); }
   };
@@ -85,8 +87,8 @@ function Kind({ patientId, name, canWrite }) {
   );
 }
 
-export default function Records({ patientId, role }) {
+export default function Records({ patientId, role, onChange }) {
   return Object.entries(KINDS).map(([name, kind]) => (
-    <Kind key={`${patientId}|${name}`} name={name} patientId={patientId} canWrite={kind.roles.includes(role)} />
+    <Kind key={`${patientId}|${name}`} name={name} patientId={patientId} canWrite={kind.roles.includes(role)} onChange={onChange} />
   ));
 }

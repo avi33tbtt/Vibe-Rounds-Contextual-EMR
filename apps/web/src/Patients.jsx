@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from './api.js';
 import Records from './Records.jsx';
+import Offers from './Offers.jsx';
 import FormEntry from './FormEntry.jsx';
 
 const blank = { name: '', gender: 'unknown', birthDate: '', phone: '' };
@@ -10,6 +11,8 @@ export default function Patients({ role }) {
   const [found, setFound] = useState([]);
   const [open, setOpen] = useState(null);
   const [saves, setSaves] = useState(0);
+  const [changes, setChanges] = useState(0);
+  const [request, setRequest] = useState(null);
   const [form, setForm] = useState(blank);
   const [error, setError] = useState('');
 
@@ -19,10 +22,10 @@ export default function Patients({ role }) {
   };
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const search = (e) => { e.preventDefault(); run(async () => setFound((await api(`/patients?q=${encodeURIComponent(q)}`)).patients)); };
-  const show = (id) => run(async () => setOpen((await api(`/patients/${id}`)).patient));
+  const show = (id) => run(async () => setRequest(null) || setOpen((await api(`/patients/${id}`)).patient));
   const add = (e) => {
     e.preventDefault();
-    run(async () => { setOpen((await api('/patients', form)).patient); setForm(blank); });
+    run(async () => { setRequest(null); setOpen((await api('/patients', form)).patient); setForm(blank); });
   };
 
   return (
@@ -48,8 +51,9 @@ export default function Patients({ role }) {
         <button>Add patient</button>
       </form>
       {open && <h3>{open.name} ({open.mrn}) {open.gender} {open.birthDate}</h3>}
-      {open && ['doctor', 'nurse'].includes(role) && <FormEntry key={open.id} patientId={open.id} onSaved={() => setSaves((n) => n + 1)} />}
-      {open && ['doctor', 'nurse'].includes(role) && <Records key={saves} patientId={open.id} role={role} />}
+      {open && ['doctor', 'nurse'].includes(role) && <Offers key={`${open.id}|${changes}|${saves}`} patientId={open.id} onOpen={(o) => setRequest({ ...o })} />}
+      {open && ['doctor', 'nurse'].includes(role) && <FormEntry key={open.id} patientId={open.id} request={request} onSaved={() => setSaves((n) => n + 1)} />}
+      {open && ['doctor', 'nurse'].includes(role) && <Records key={saves} patientId={open.id} role={role} onChange={() => setChanges((n) => n + 1)} />}
     </section>
   );
 }

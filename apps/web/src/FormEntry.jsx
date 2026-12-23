@@ -4,7 +4,7 @@ import Flags from './Flags.jsx';
 import Trends from './Trends.jsx';
 import FormFields from './FormFields.jsx';
 
-export default function FormEntry({ patientId, onSaved }) {
+export default function FormEntry({ patientId, request, onSaved }) {
   const [forms, setForms] = useState([]);
   const [form, setForm] = useState(null);
   const [answers, setAnswers] = useState({});
@@ -19,8 +19,7 @@ export default function FormEntry({ patientId, onSaved }) {
     api('/forms').then((b) => setForms(b.forms.filter((f) => f.status !== 'retired'))).catch((e) => setError(e.message));
   }, []);
 
-  const open = async (e) => {
-    const chosen = forms[e.target.value];
+  const open = async (chosen) => {
     setForm(null);
     setAnswers({});
     setUnits({});
@@ -32,6 +31,9 @@ export default function FormEntry({ patientId, onSaved }) {
       setForm((await api(`/forms/${encodeURIComponent(chosen.formId)}/${encodeURIComponent(chosen.version)}`)).form);
     } catch (err) { setError(err.message); }
   };
+
+  // an accepted offer opens its form
+  useEffect(() => { if (request) open(request); }, [request]);
 
   const save = async (e) => {
     e.preventDefault();
@@ -53,7 +55,7 @@ export default function FormEntry({ patientId, onSaved }) {
     <section>
       <h4>Fill in a form</h4>
       {error && <p role="alert">{error}</p>}
-      <label>Form <select onChange={open} defaultValue="">
+      <label>Form <select onChange={(e) => open(forms[e.target.value])} defaultValue="">
         <option value="">choose</option>
         {forms.map((f, i) => <option key={`${f.formId}|${f.version}`} value={i}>{f.title} {f.version} ({f.status})</option>)}
       </select></label>
