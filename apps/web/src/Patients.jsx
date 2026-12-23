@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from './api.js';
 import Records from './Records.jsx';
+import Invite from './Invite.jsx';
 import Offers from './Offers.jsx';
 import FormEntry from './FormEntry.jsx';
 
@@ -51,6 +52,7 @@ export default function Patients({ role }) {
         <button>Add patient</button>
       </form>
       {open && <h3>{open.name} ({open.mrn}) {open.gender} {open.birthDate}</h3>}
+      {open && ['doctor', 'nurse'].includes(role) && <Invite key={`invite|${open.id}`} patientId={open.id} />}
       {open && ['doctor', 'nurse'].includes(role) && <Offers key={`${open.id}|${changes}|${saves}`} patientId={open.id} onOpen={(o) => setRequest({ ...o })} />}
       {open && ['doctor', 'nurse'].includes(role) && <FormEntry key={open.id} patientId={open.id} request={request} onSaved={() => setSaves((n) => n + 1)} />}
       {open && ['doctor', 'nurse'].includes(role) && <Records key={saves} patientId={open.id} role={role} onChange={() => setChanges((n) => n + 1)} />}

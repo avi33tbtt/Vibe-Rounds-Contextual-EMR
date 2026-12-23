@@ -22,7 +22,7 @@ async function testApp(t, env = {}) {
       return { status: res.status, body: await res.json().catch(() => null) };
     };
   }
-  return { pool, signIn };
+  return { pool, signIn, server };
 }
 
 module.exports = { testApp };

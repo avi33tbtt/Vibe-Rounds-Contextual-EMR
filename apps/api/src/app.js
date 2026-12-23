@@ -9,6 +9,7 @@ const { trendRoutes } = require('./forms/trends');
 const { exportRoutes } = require('./export/routes');
 const { offerRoutes } = require('./forms/offers');
 const { recentRoutes } = require('./forms/recent');
+const { inviteRoutes, patientAuthRoutes } = require('./patient/auth');
 const { recordRoutes } = require('./records/routes');
 const { authRoutes, requireUser } = require('./auth/routes');
 
@@ -27,6 +28,8 @@ function createApp({ pool, env = process.env } = {}) {
     app.use('/api/auth', authRoutes(pool, env));
     app.use('/api/concepts', requireUser(pool));
     app.use('/api/terminology', requireUser(pool, 'admin'), terminologyRoutes(pool, env));
+    app.use('/api/patient', patientAuthRoutes(pool));
+    app.use('/api/patients/:id/invite', requireUser(pool, 'doctor', 'nurse'), inviteRoutes(pool));
     app.use('/api/patients/:id/records', requireUser(pool), recordRoutes(pool));
     app.use('/api/patients/:id/responses', requireUser(pool, 'doctor', 'nurse'), responseRoutes(pool));
     app.use('/api/patients/:id/offers', requireUser(pool, 'doctor', 'nurse'), offerRoutes(pool));
@@ -36,7 +39,7 @@ function createApp({ pool, env = process.env } = {}) {
     app.use('/api/forms', requireUser(pool), formRoutes(pool, env));
     app.use('/api/patients', requireUser(pool), patientRoutes(pool));
   } else {
-    app.use(['/api/auth', '/api/concepts', '/api/terminology', '/api/patients', '/api/forms', '/api/exports'], (_req, res) => {
+    app.use(['/api/auth', '/api/concepts', '/api/terminology', '/api/patients', '/api/forms', '/api/exports', '/api/patient'], (_req, res) => {
       res.status(503).json({ error: 'database not configured' });
     });
   }
