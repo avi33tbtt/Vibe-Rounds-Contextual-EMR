@@ -55,3 +55,17 @@ export function visibleIds(form, answers = {}) {
   };
   return new Set([...fields.keys()].filter(shown));
 }
+
+// Flags for one value. A unit that differs from the form's is reported and the rules are skipped: nothing is converted.
+export function checkValue(field, value, unit) {
+  if (value === undefined || value === null) return [];
+  if (field.unit && unit !== field.unit) {
+    const given = unit ? `"${unit}"` : 'no unit';
+    return [{ fieldId: field.id, level: 'unit', message: `${field.label}: ${given} entered, the form uses "${field.unit}". Not converted or checked.`, draft: false }];
+  }
+  return (field.rules || []).filter((r) => compare(value, r.op, r.value)).map((r) => ({
+    fieldId: field.id, level: r.level,
+    message: `${field.label} ${r.op} ${r.value}${field.unit ? ` ${field.unit}` : ''}: ${r.message}`,
+    draft: !r.reviewedBy // shown as a draft until someone has reviewed the rule
+  }));
+}

@@ -1,4 +1,5 @@
-import { visibleIds } from '../../../packages/core/src/form-logic.mjs';
+import Flags from './Flags.jsx';
+import { visibleIds, coerce, checkValue } from '../../../packages/core/src/form-logic.mjs';
 
 function Input({ field, value, onChange }) {
   const set = (e) => onChange(e.target.value);
@@ -30,6 +31,7 @@ export default function FormFields({ form, answers, units, onAnswer, onUnit }) {
           {field.unit && (field.calculate
             ? <span> {field.unit}</span>
             : <input aria-label={`${field.label} unit`} size={8} value={units[field.id] ?? field.unit} onChange={(e) => onUnit(field.id, e.target.value)} />)}
+          {!field.calculate && <Flags flags={checkValue(field, coerce(field, answers[field.id]), (units[field.id] ?? field.unit)?.trim())} />}
         </p>
       ))}
     </fieldset>

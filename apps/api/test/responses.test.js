@@ -52,3 +52,14 @@ test('a hidden field is not saved and a wrong entry saves nothing', { skip }, as
   assert.deepEqual(saved.body.response.answers, { hypo: false });
   assert.deepEqual(await count(), { o: 1, r: 1 });
 });
+
+test('flags are returned and kept; another unit is stored as entered', { skip }, async (t) => {
+  const { pool, doctor, at, send } = await setup(t);
+  const low = await send({ fpg: 40 });
+  assert.deepEqual(low.body.response.flags.map((f) => [f.fieldId, f.level, f.draft]), [['fpg', 'critical', true]]);
+  const other = await send({ fpg: 7 }, { units: { fpg: 'mmol/L' } });
+  assert.deepEqual(other.body.response.flags.map((f) => f.level), ['unit']);
+  const { rows } = await pool.query('select value::float as value, unit from observation order by id desc limit 1');
+  assert.deepEqual(rows[0], { value: 7, unit: 'mmol/L' });
+  assert.deepEqual((await doctor(at)).body.responses.map((r) => r.flags.length), [1, 1]);
+});

@@ -17,3 +17,18 @@ test('entries are read as the declared type', () => {
   assert.equal(coerce({ type: 'date' }, '2026-02-31'), null);
   assert.equal(coerce({ type: 'choice', options: [{ value: 'a' }] }, 'b'), null);
 });
+
+const { checkValue } = require('../src/form-logic.mjs');
+const fpg = fieldsOf(form).find((f) => f.id === 'fpg');
+
+test('rules flag the limits of the DM2 test cases', () => {
+  const levels = (v) => checkValue(fpg, v, 'mg/dL').map((f) => f.level);
+  assert.deepEqual([53, 54, 300, 301].map(levels), [['critical'], [], [], ['warning']]);
+  assert.equal(checkValue(fpg, 40, 'mg/dL')[0].draft, true);
+});
+
+test('another unit is reported and not converted or checked', () => {
+  for (const unit of ['mmol/L', 'MG/DL', undefined]) {
+    assert.deepEqual(checkValue(fpg, 3, unit).map((f) => f.level), ['unit'], String(unit));
+  }
+});

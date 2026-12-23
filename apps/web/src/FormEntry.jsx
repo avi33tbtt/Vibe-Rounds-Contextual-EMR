@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
+import Flags from './Flags.jsx';
 import FormFields from './FormFields.jsx';
 
 export default function FormEntry({ patientId, onSaved }) {
@@ -10,6 +11,7 @@ export default function FormEntry({ patientId, onSaved }) {
   const [error, setError] = useState('');
   const [effective, setEffective] = useState('');
   const [message, setMessage] = useState('');
+  const [flags, setFlags] = useState([]);
 
   useEffect(() => {
     api('/forms').then((b) => setForms(b.forms.filter((f) => f.status !== 'retired'))).catch((e) => setError(e.message));
@@ -22,6 +24,7 @@ export default function FormEntry({ patientId, onSaved }) {
     setUnits({});
     setError('');
     setMessage('');
+    setFlags([]);
     if (!chosen) return;
     try {
       setForm((await api(`/forms/${encodeURIComponent(chosen.formId)}/${encodeURIComponent(chosen.version)}`)).form);
@@ -32,10 +35,12 @@ export default function FormEntry({ patientId, onSaved }) {
     e.preventDefault();
     setError('');
     setMessage('');
+    setFlags([]);
     try {
       const { response } = await api(`/patients/${patientId}/responses`, { formId: form.id, version: form.version, answers, units, effective });
       setAnswers({});
       setUnits({});
+      setFlags(response.flags);
       setMessage(`Saved ${response.records.length} record(s).`);
       onSaved();
     } catch (err) { setError(err.message); }
@@ -58,6 +63,7 @@ export default function FormEntry({ patientId, onSaved }) {
         </form>
       )}
       {message && <p role="status">{message}</p>}
+      {message && <Flags flags={flags} />}
     </section>
   );
 }

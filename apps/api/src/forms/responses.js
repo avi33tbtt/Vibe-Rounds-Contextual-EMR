@@ -1,7 +1,7 @@
 // A filled form: the answers are kept with the form version, and each answer also becomes a clinical record.
 const express = require('express');
 const crypto = require('node:crypto');
-const { fieldsOf, visibleIds, coerce, blank } = require('@emr/core/src/form-logic.mjs');
+const { fieldsOf, visibleIds, coerce, blank, checkValue } = require('@emr/core/src/form-logic.mjs');
 const { findForm } = require('./routes');
 const { bad, text, moment } = require('../records/values');
 const { KINDS } = require('../records/kinds');
@@ -96,13 +96,14 @@ async function saveResponse(pool, { patientId, user, input }) {
     }
     const kept = Object.fromEntries(entries.map((e) => [e.field.id, e.value]));
     const keptUnits = Object.fromEntries(entries.filter((e) => e.unit).map((e) => [e.field.id, e.unit]));
+    const flags = entries.flatMap((e) => checkValue(e.field, e.value, e.unit));
     await client.query(
-      `insert into form_response (id, form_definition_id, patient_id, encounter_id, answers, units, records, effective_date, created_by)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [id, definition.id, patientId, encounterId, kept, keptUnits, JSON.stringify(records), effective, user.id]
+      `insert into form_response (id, form_definition_id, patient_id, encounter_id, answers, units, records, flags, effective_date, created_by)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [id, definition.id, patientId, encounterId, kept, keptUnits, JSON.stringify(records), JSON.stringify(flags), effective, user.id]
     );
     await audit(client, user, 'response.add', { id, formId: form.id, version: form.version });
-    return { id, formId: form.id, version: form.version, answers: kept, units: keptUnits, records };
+    return { id, formId: form.id, version: form.version, answers: kept, units: keptUnits, records, flags };
   });
 }
 
