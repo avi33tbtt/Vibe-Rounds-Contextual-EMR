@@ -87,6 +87,8 @@ function recordRoutes(pool) {
       const { columns, resource } = await prepare(client, req.kind, patientId, recordId, { ...keptInput(old), ...given });
       // the time it was first recorded does not change
       if (old.recordedDate) resource.recordedDate = old.recordedDate;
+      // a corrected value still started with the patient
+      if (old.meta) resource.meta = old.meta;
       const names = Object.keys(columns);
       const set = [...names, 'json_content'].map((n, i) => `${n} = $${i + 2}`).join(', ');
       await client.query(`update ${req.table} set ${set}, imported_at = now() where fhir_resource_id = $1`,

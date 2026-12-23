@@ -2,6 +2,8 @@
 const crypto = require('node:crypto');
 const { fieldsOf } = require('@emr/core/src/form-logic.mjs');
 
+const { REPORTED, isPatientReported } = require('../patient/mark');
+
 const UNCODED = 'Uncoded';
 // units are typed by people, so only known ones pass
 const UNITS = ['%', 'mg/dL', 'g/dL', 'mmol/L', 'umol/L', 'mmol/mol', 'mEq/L', 'U/L', 'IU/L', 'mIU/L', 'ng/mL', 'pg/mL',
@@ -37,6 +39,7 @@ function deidentify(resources, { key, units, born }) {
       return { ...out, gender: r.gender, ...(r.birthDate && { birthDate: r.birthDate.slice(0, 4) }) };
     }
     out[r.patient ? 'patient' : 'subject'] = { reference: `Patient/${pseudonym(key, own)}` };
+    if (isPatientReported(r)) out.meta = { tag: [REPORTED] };
     if (r.encounter) out.encounter = { reference: `Encounter/${pseudonym(key, r.encounter.reference.replace('Encounter/', ''))}` };
 
     // an event on the birth date (a day either way, for time zones) would give it away
