@@ -46,3 +46,29 @@ test('a visit and a diagnosis are saved with code system and FHIR json', { skip 
   assert.equal((await doctor(path('nothing'))).status, 404);
 });
 
+
+test('observations, medicines, procedures, allergies and immunisations save and list', { skip }, async (t) => {
+  const { pool, doctor, path } = await visit(t);
+  const made = { text: 'Made-up item' };
+  const inputs = {
+    observation: { concept: { system: 'http://loinc.org', code: '4548-4' }, value: '7.4', unit: '%' },
+    medication: { concept: made, dosage: 'one daily' },
+    procedure: { concept: made, performed: '2026-02-01' },
+    immunization: { concept: made },
+    allergy: { concept: made, reaction: 'rash', severity: 'mild' }
+  };
+  for (const [kind, body] of Object.entries(inputs)) {
+    assert.equal((await doctor(path(kind), body)).status, 201, kind);
+    assert.equal((await doctor(path(kind))).body.records.length, 1, kind);
+    assert.equal((await pool.query(`select count(*)::int as n from ${kind}`)).rows[0].n, 1, kind);
+  }
+  const [o] = (await pool.query('select value::float as value, unit, code from observation')).rows;
+  assert.deepEqual(o, { value: 7.4, unit: '%', code: '4548-4' });
+  const [a] = (await pool.query('select substance, reaction, severity, json_content from allergy')).rows;
+  assert.deepEqual([a.substance, a.reaction, a.severity], ['Made-up item', 'rash', 'mild']);
+  assert.ok(a.json_content.patient && !a.json_content.subject);
+  for (const [kind, body] of [['observation', { concept: made }], ['observation', { concept: made, value: 'high', unit: '%' }],
+    ['allergy', { concept: made, severity: 'mild' }], ['medication', { concept: made, prescribed: '2999-01-01' }]]) {
+    assert.equal((await doctor(path(kind), body)).status, 400, JSON.stringify(body));
+  }
+});

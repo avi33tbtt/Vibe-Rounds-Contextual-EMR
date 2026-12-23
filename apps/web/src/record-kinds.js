@@ -1,7 +1,12 @@
 // Form inputs per record kind: [key, label, type, options]
 export const KINDS = {
   encounter: { title: 'Visits', roles: ['doctor', 'nurse'], inputs: [['type', 'Type', 'select', ['AMB', 'IMP', 'EMER']]] },
-  diagnosis: { title: 'Diagnoses', roles: ['doctor'], inputs: [['concept', 'Diagnosis', 'concept'], ['onset', 'Onset', 'date']] }
+  diagnosis: { title: 'Diagnoses', roles: ['doctor'], inputs: [['concept', 'Diagnosis', 'concept'], ['onset', 'Onset', 'date']] },
+  observation: { title: 'Observations', roles: ['doctor', 'nurse'], inputs: [['concept', 'Test or sign', 'concept'], ['value', 'Value', 'text'], ['unit', 'Unit', 'text'], ['effective', 'Date', 'date']] },
+  medication: { title: 'Medicines', roles: ['doctor'], inputs: [['concept', 'Medicine', 'concept'], ['dosage', 'Dose', 'text'], ['prescribed', 'Date', 'date']] },
+  procedure: { title: 'Procedures', roles: ['doctor', 'nurse'], inputs: [['concept', 'Procedure', 'concept'], ['performed', 'Date', 'date']] },
+  immunization: { title: 'Immunisations', roles: ['doctor', 'nurse'], inputs: [['concept', 'Vaccine', 'concept'], ['occurred', 'Date', 'date']] },
+  allergy: { title: 'Allergies', roles: ['doctor', 'nurse'], inputs: [['concept', 'Substance', 'concept'], ['reaction', 'Reaction', 'text'], ['severity', 'Severity', 'select', ['', 'mild', 'moderate', 'severe']]] }
 };
 
 export function summary(r) {
