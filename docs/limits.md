@@ -48,3 +48,9 @@ One facility per install. No load test has been run. Restore was tried once on o
 - A second "given" for the same order within 30 minutes is refused.
 - A patient can be discharged with open orders or critical results, after the doctor has been shown them.
 - Days on the fluid chart follow the server's time zone, or `EMR_TIME_ZONE`.
+
+## Billing (E13)
+
+- Charges are made when the front desk or an administrator asks, not automatically. A cancelled order's charge is voided at the next request.
+- No prices are shipped, and there is no currency or tax yet; those belong in a country pack.
+- The front desk sees the names of ordered tests in order to bill them.
