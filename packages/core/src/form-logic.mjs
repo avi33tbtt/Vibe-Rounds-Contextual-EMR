@@ -98,3 +98,34 @@ export function calculate(form, answers = {}, units = {}) {
   }
   return results;
 }
+
+// choice fields are never merged: two forms may offer different options for one code
+const sharedKey = (f) => f.code && f.type !== 'choice' &&
+  [f.record, f.code.system, f.code.code, f.unit || '', NUMERIC.includes(f.type) ? 'number' : f.type].join('|');
+
+// Forms filled in together: a code asked twice is one field. The first shown field owns it and later ones take its entry.
+// entries is [{ answers, units }] in the order of forms; shared maps a later field id to its owner { index, id }.
+export function shareAnswers(forms, entries) {
+  const owners = new Map();
+  const done = [];
+  forms.forEach((form, index) => {
+    const answers = { ...entries[index]?.answers };
+    const units = { ...entries[index]?.units };
+    const shared = new Map();
+    for (const field of fieldsOf(form)) {
+      const owner = forEmr(field) && owners.get(sharedKey(field));
+      if (!owner) continue;
+      const from = done[owner.index];
+      shared.set(field.id, owner);
+      answers[field.id] = from.answers[owner.id];
+      units[field.id] = from.units[owner.id] ?? field.unit;
+    }
+    const shown = visibleIds(form, answers);
+    for (const field of fieldsOf(form)) {
+      const key = sharedKey(field);
+      if (key && shown.has(field.id) && !owners.has(key)) owners.set(key, { index, id: field.id });
+    }
+    done.push({ answers, units, shared });
+  });
+  return done;
+}

@@ -1,7 +1,7 @@
 // A filled form: the answers are kept with the form version, and each answer also becomes a clinical record.
 const express = require('express');
 const crypto = require('node:crypto');
-const { fieldsOf, visibleIds, coerce, blank, checkValue, calculate } = require('@emr/core/src/form-logic.mjs');
+const { fieldsOf, visibleIds, coerce, blank, checkValue, calculate, shareAnswers } = require('@emr/core/src/form-logic.mjs');
 const { findForm } = require('./routes');
 const { bad, text, moment } = require('../records/values');
 const { KINDS } = require('../records/kinds');
@@ -60,7 +60,6 @@ function readEntries(form, answers, units) {
     if (field.unit) unit = text(Object.hasOwn(units, field.id) ? units[field.id] : field.unit, 'Unit', { max: 50 }) || undefined;
     entries.push({ field, value, unit });
   }
-  if (!entries.length) throw bad('Enter at least one value.');
   // worked out here; a value sent for a calculated field is ignored
   for (const [id, value] of Object.entries(calculate(form, answers, units))) {
     const field = fields.get(id);
@@ -71,44 +70,66 @@ function readEntries(form, answers, units) {
 
 const plain = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
-async function saveResponse(pool, { patientId, user, input }) {
-  const answers = plain(input.answers);
-  const definition = await findForm(pool, input.formId, input.version);
-  const form = JSON.parse(definition.body);
-  const entries = readEntries(form, answers, plain(input.units));
-  const effective = moment(input.effective, 'Date') || new Date().toISOString();
-  const encounterId = input.encounterId ? String(input.encounterId) : null;
+// Saves one or more forms as one visit, all or nothing. A value two forms share becomes one record, named by both responses.
+async function saveResponses(pool, { patientId, user, items, effective: when, encounterId: visit }) {
+  if (!Array.isArray(items) || !items.length || items.length > 10) throw bad('Send from 1 to 10 forms.');
+  const definitions = [];
+  for (const item of items) definitions.push(await findForm(pool, item?.formId, item?.version));
+  const forms = definitions.map((d) => JSON.parse(d.body));
+  if (new Set(forms.map((f) => f.id)).size !== forms.length) throw bad('Each form can be open once.');
+  const filled = shareAnswers(forms, items.map((i) => ({ answers: plain(i.answers), units: plain(i.units) })));
+  const read = filled.map((f, i) => readEntries(forms[i], f.answers, f.units));
+  if (!read.some((entries) => entries.length)) throw bad('Enter at least one value.');
+  const effective = moment(when, 'Date') || new Date().toISOString();
+  const encounterId = visit ? String(visit) : null;
 
   return inTransaction(pool, async (client) => {
-    const id = crypto.randomUUID();
-    const records = [];
-    for (const { field, value, unit } of entries) {
-      const table = TABLES[field.record];
-      const kind = KINDS[table];
-      const made = await recordInput(client, field, value, unit, effective);
-      if (!made) continue;
-      if (!kind.roles.includes(user.role)) throw bad(`Your role cannot record "${field.label}". Nothing was saved.`, 403);
-      const recordId = crypto.randomUUID();
-      const { columns, resource } = await prepare(client, kind, patientId, recordId, { ...made, encounterId });
-      // text stays text, even when it looks like a number
-      if (field.record === 'Observation' && typeof value === 'string') {
-        delete resource.valueQuantity;
-        resource.valueString = made.value;
-        columns.value = null;
+    const responses = [];
+    const made = []; // per form: field id -> record, so a later form can point at it
+    for (const [index, entries] of read.entries()) {
+      const form = forms[index];
+      const own = new Map();
+      made.push(own);
+      if (!entries.length) continue;
+      const id = crypto.randomUUID();
+      const records = [];
+      for (const { field, value, unit } of entries) {
+        const owner = filled[index].shared.get(field.id);
+        if (owner) {
+          const record = made[owner.index].get(owner.id);
+          if (record) records.push({ ...record, fieldId: field.id });
+          continue;
+        }
+        const table = TABLES[field.record];
+        const kind = KINDS[table];
+        const input = await recordInput(client, field, value, unit, effective);
+        if (!input) continue;
+        if (!kind.roles.includes(user.role)) throw bad(`Your role cannot record "${field.label}". Nothing was saved.`, 403);
+        const recordId = crypto.randomUUID();
+        const { columns, resource } = await prepare(client, kind, patientId, recordId, { ...input, encounterId });
+        // text stays text, even when it looks like a number
+        if (field.record === 'Observation' && typeof value === 'string') {
+          delete resource.valueQuantity;
+          resource.valueString = input.value;
+          columns.value = null;
+        }
+        await insertRecord(client, table, kind, patientId, recordId, columns, resource);
+        const record = { fieldId: field.id, kind: table, id: recordId };
+        records.push(record);
+        own.set(field.id, record);
       }
-      await insertRecord(client, table, kind, patientId, recordId, columns, resource);
-      records.push({ fieldId: field.id, kind: table, id: recordId });
+      const kept = Object.fromEntries(entries.map((e) => [e.field.id, e.value]));
+      const keptUnits = Object.fromEntries(entries.filter((e) => e.unit).map((e) => [e.field.id, e.unit]));
+      const flags = entries.flatMap((e) => checkValue(e.field, e.value, e.unit));
+      await client.query(
+        `insert into form_response (id, form_definition_id, patient_id, encounter_id, answers, units, records, flags, effective_date, created_by)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [id, definitions[index].id, patientId, encounterId, kept, keptUnits, JSON.stringify(records), JSON.stringify(flags), effective, user.id]
+      );
+      await audit(client, user, 'response.add', { id, formId: form.id, version: form.version });
+      responses.push({ id, formId: form.id, version: form.version, answers: kept, units: keptUnits, records, flags });
     }
-    const kept = Object.fromEntries(entries.map((e) => [e.field.id, e.value]));
-    const keptUnits = Object.fromEntries(entries.filter((e) => e.unit).map((e) => [e.field.id, e.unit]));
-    const flags = entries.flatMap((e) => checkValue(e.field, e.value, e.unit));
-    await client.query(
-      `insert into form_response (id, form_definition_id, patient_id, encounter_id, answers, units, records, flags, effective_date, created_by)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [id, definition.id, patientId, encounterId, kept, keptUnits, JSON.stringify(records), JSON.stringify(flags), effective, user.id]
-    );
-    await audit(client, user, 'response.add', { id, formId: form.id, version: form.version });
-    return { id, formId: form.id, version: form.version, answers: kept, units: keptUnits, records, flags };
+    return responses;
   });
 }
 
@@ -129,7 +150,15 @@ function responseRoutes(pool) {
 
   router.post('/', express.json({ limit: '100kb' }), async (req, res) => {
     const patient = await findPatient(pool, req.params.id);
-    res.status(201).json({ response: await saveResponse(pool, { patientId: patient.id, user: req.user, input: req.body || {} }) });
+    const input = req.body || {};
+    const [response] = await saveResponses(pool, { patientId: patient.id, user: req.user, items: [input], effective: input.effective, encounterId: input.encounterId });
+    res.status(201).json({ response });
+  });
+
+  router.post('/together', express.json({ limit: '500kb' }), async (req, res) => {
+    const patient = await findPatient(pool, req.params.id);
+    const { forms, effective, encounterId } = req.body || {};
+    res.status(201).json({ responses: await saveResponses(pool, { patientId: patient.id, user: req.user, items: forms, effective, encounterId }) });
   });
 
   return router;

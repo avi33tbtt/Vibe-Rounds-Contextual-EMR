@@ -19,19 +19,21 @@ function Input({ field, value, result, onChange }) {
   return <input aria-label={field.label} type={type} step={step} value={value ?? ''} onChange={set} />;
 }
 
-export default function FormFields({ form, answers, units, onAnswer, onUnit }) {
+export default function FormFields({ form, answers, units, shared, recent, onAnswer, onUnit }) {
   const shown = visibleIds(form, answers);
   const results = calculate(form, answers, units);
+  const last = (field) => field.code && recent[`${field.code.system}|${field.code.code}`];
   return form.sections.map((section) => (
     <fieldset key={section.id}>
       <legend>{section.title}</legend>
-      {section.fields.filter((f) => shown.has(f.id)).map((field) => (
+      {section.fields.filter((f) => shown.has(f.id) && !shared.has(f.id)).map((field) => (
         <p key={field.id}>
           <span>{field.label} </span>
           <Input field={field} value={answers[field.id]} result={results[field.id]} onChange={(v) => onAnswer(field.id, v)} />
           {field.unit && (field.calculate
             ? <span> {field.unit}</span>
             : <input aria-label={`${field.label} unit`} size={8} value={units[field.id] ?? field.unit} onChange={(e) => onUnit(field.id, e.target.value)} />)}
+          {last(field) && <small> Last: {String(last(field).value)} {last(field).unit} on {last(field).date} ({last(field).source})</small>}
           <Flags flags={field.calculate
             ? checkValue(field, results[field.id], field.unit)
             : checkValue(field, coerce(field, answers[field.id]), (units[field.id] ?? field.unit)?.trim())} />
