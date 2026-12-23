@@ -11,7 +11,8 @@ const text = fs.readFileSync(path.join(__dirname, '../../../packages/core/forms/
 test('a diabetes diagnosis offers the DM2 form until it is dismissed', { skip }, async (t) => {
   const { pool, signIn } = await testApp(t);
   await loadDemo(pool);
-  await (await signIn('admin'))('/forms', { text });
+  const admin = await signIn('admin');
+  await admin('/forms', { text });
   const doctor = await signIn('doctor');
   const add = async () => (await doctor('/patients', { name: 'Test Person' })).body.patient.id;
   const [id, other] = [await add(), await add()];
@@ -23,6 +24,9 @@ test('a diabetes diagnosis offers the DM2 form until it is dismissed', { skip },
   await doctor(`/patients/${other}/records/diagnosis`, { concept });
   assert.deepEqual((await offers(id)).map((o) => [o.formId, o.because.length]), [['dm2-monitoring', 1]]);
   assert.equal((await pool.query('select count(*)::int as n from form_response')).rows[0].n, 0);
+  // an older version arriving later does not take over
+  await admin('/forms', { text: text.replace('"0.1.0"', '"0.0.9"') });
+  assert.equal((await offers(id))[0].version, '0.1.0');
 
   assert.equal((await doctor(`/patients/${id}/offers/dm2-monitoring/dismiss`, {})).status, 200);
   assert.deepEqual(await offers(id), []);

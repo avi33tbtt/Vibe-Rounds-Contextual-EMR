@@ -33,7 +33,7 @@ function createApp({ pool, env = process.env } = {}) {
     app.use('/api/patients/:id/recent', requireUser(pool, 'doctor', 'nurse'), recentRoutes(pool));
     app.use('/api/patients/:id/trends', requireUser(pool, 'doctor', 'nurse'), trendRoutes(pool));
     app.use('/api/exports', requireUser(pool, 'admin', 'doctor'), exportRoutes(pool));
-    app.use('/api/forms', requireUser(pool), formRoutes(pool));
+    app.use('/api/forms', requireUser(pool), formRoutes(pool, env));
     app.use('/api/patients', requireUser(pool), patientRoutes(pool));
   } else {
     app.use(['/api/auth', '/api/concepts', '/api/terminology', '/api/patients', '/api/forms', '/api/exports'], (_req, res) => {

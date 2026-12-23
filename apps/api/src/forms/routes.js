@@ -2,6 +2,7 @@ const express = require('express');
 const { importForm, COLUMNS } = require('./import');
 const { requireUser } = require('../auth/routes');
 const { bad } = require('../records/values');
+const { syncForms } = require('./marketplace');
 
 async function findForm(db, formId, version) {
   const { rows } = await db.query('select id, body from form_definition where form_id = $1 and version = $2', [String(formId), String(version)]);
@@ -9,7 +10,7 @@ async function findForm(db, formId, version) {
   return rows[0];
 }
 
-function formRoutes(pool) {
+function formRoutes(pool, env = process.env) {
   const router = express.Router();
 
   router.get('/', async (_req, res) => {
@@ -28,6 +29,10 @@ function formRoutes(pool) {
     if (typeof text !== 'string' || !text || text.length > 500000) throw bad('Send the form file, up to 500 kB.');
     const result = await importForm(pool, text, { checksum, user: req.user });
     res.status(result.added ? 201 : 200).json(result);
+  });
+
+  router.post('/sync', requireUser(pool, 'admin'), async (req, res) => {
+    res.json(await syncForms(pool, { user: req.user, env }));
   });
 
   return router;

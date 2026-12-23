@@ -19,9 +19,9 @@ async function recordedCodes(db, patientId) {
   return found;
 }
 
-// the newest imported version of each form, unless that one is retired
+// the highest version of each form, whatever order they arrived in, unless that one is retired
 async function installedForms(db) {
-  const { rows } = await db.query('select distinct on (form_id) form_id as "formId", version, status, title, body from form_definition order by form_id, id desc');
+  const { rows } = await db.query('select distinct on (form_id) form_id as "formId", version, status, title, body from form_definition order by form_id, string_to_array(version, \'.\')::numeric[] desc');
   return rows.filter((f) => f.status !== 'retired');
 }
 

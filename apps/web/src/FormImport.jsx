@@ -21,11 +21,21 @@ export default function FormImport() {
     } catch (err) { setMessage(err.message); }
   };
 
+  const sync = async () => {
+    setMessage('Syncing…');
+    try {
+      const { added, unchanged, refused } = await api('/forms/sync', {});
+      setMessage([`Added ${added.length}, already here ${unchanged.length}.`, ...refused.map((r) => `Refused ${r.path}: ${r.reason}`)].join(' '));
+      await refresh();
+    } catch (err) { setMessage(err.message); }
+  };
+
   return (
     <section>
       <h2>Forms</h2>
       <label>SHA-256 checksum (optional) <input value={checksum} onChange={(e) => setChecksum(e.target.value)} /></label>
       <label>Import a form file <input type="file" accept=".json" onChange={pick} /></label>
+      <button type="button" onClick={sync}>Sync from Marketplace</button>
       {message && <p role="status">{message}</p>}
       <ul>{forms.map((f) => <li key={`${f.formId}|${f.version}`}>{f.title} {f.version} ({f.status})</li>)}</ul>
     </section>
