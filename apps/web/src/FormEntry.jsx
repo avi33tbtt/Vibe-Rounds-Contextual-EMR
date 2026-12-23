@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
 import Flags from './Flags.jsx';
+import Trends from './Trends.jsx';
 import FormFields from './FormFields.jsx';
 
 export default function FormEntry({ patientId, onSaved }) {
@@ -12,6 +13,7 @@ export default function FormEntry({ patientId, onSaved }) {
   const [effective, setEffective] = useState('');
   const [message, setMessage] = useState('');
   const [flags, setFlags] = useState([]);
+  const [saves, setSaves] = useState(0);
 
   useEffect(() => {
     api('/forms').then((b) => setForms(b.forms.filter((f) => f.status !== 'retired'))).catch((e) => setError(e.message));
@@ -42,6 +44,7 @@ export default function FormEntry({ patientId, onSaved }) {
       setUnits({});
       setFlags(response.flags);
       setMessage(`Saved ${response.records.length} record(s).`);
+      setSaves((n) => n + 1);
       onSaved();
     } catch (err) { setError(err.message); }
   };
@@ -64,6 +67,7 @@ export default function FormEntry({ patientId, onSaved }) {
       )}
       {message && <p role="status">{message}</p>}
       {message && <Flags flags={flags} />}
+      {form && <Trends key={`${form.id}|${form.version}|${saves}`} patientId={patientId} formId={form.id} version={form.version} />}
     </section>
   );
 }
