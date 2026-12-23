@@ -1,4 +1,5 @@
 // Builds synthetic patients on a throwaway schema, exports them through the API and notes what the EMR holds.
+// Then corrects one value, marks one record entered in error, adds one, and exports again to <out>.edited.
 // usage: TEST_DATABASE_URL=... node tools/sample-export.js <out.ndjson>
 const fs = require('node:fs');
 const path = require('node:path');
@@ -57,6 +58,14 @@ async function main(out) {
     allergies: theirs.filter((r) => r.resourceType === 'AllergyIntolerance').length
   };
   fs.writeFileSync(`${out}.expected.json`, JSON.stringify({ counts, codes, timeline }, null, 2));
+  const at = `/patients/${real}/records/observation`;
+  const rows = (await doctor(at)).body.records;
+  const one = (code) => rows.find((r) => r.resource.code.coding?.[0]?.code === code).id;
+  await doctor(`${at}/${one('4548-4')}/correct`, { value: '9.9', reason: 'sample edit' });
+  await doctor(`${at}/${one('8462-4')}/entered-in-error`, { reason: 'sample edit' });
+  await doctor(at, { concept: { system: 'http://loinc.org', code: '8480-6' }, value: '150', unit: 'mm[Hg]' });
+  const again = await doctor('/exports', { scope: 'all', format: 'bundle' });
+  fs.writeFileSync(`${out}.edited`, again.body.entry.map((e) => `${JSON.stringify(e.resource)}\n`).join(''));
   for (const fn of done.reverse()) await fn();
 }
 

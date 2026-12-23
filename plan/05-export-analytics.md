@@ -13,14 +13,20 @@ The EMR exports files; a person imports them into an analytics app. The apps nee
 - Resource ids are stable across exports.
 - Choose: all patients, a diagnosis group, or selected patients. Each export is audited.
 
-## Import behaviour to check (E4)
+## Re-import after an edit (checked in E4.4)
 
-| App | Note |
-|---|---|
-| Cohort, Case | Re-importing the same ids updates rows. A record removed in the EMR stays in an old batch |
-| Patterns | Refuses a batch name that already has tables, so each export uses a new name |
+| App | Same batch name again | Corrected value | Added record | Record marked entered-in-error |
+|---|---|---|---|---|
+| Cohort, Case | Accepted, rows matched by id | Updated | Added | **Stays, with its old value** |
+| Patterns | Refused (409) | Not applied | Not applied | Stays |
 
-To drop removed records, import into a new batch. Automatic refresh is not in scope.
+Limits:
+
+- After any correction or removal, import into a **new batch** and use that one. This applies to all three apps.
+- The same goes for a patient who no longer matches the export choice: an old Cohort or Case batch keeps them.
+- Old batches keep old data until deleted in the app. Do not group an old and a new batch, or patients count twice.
+- Ids stay the same only while the EMR database keeps its export key.
+- Automatic refresh is not in scope.
 
 ## Analytics modules
 
