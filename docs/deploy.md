@@ -35,8 +35,13 @@ migrations: to go back, restore the backup into an empty database and run the ol
 tools/backup.sh /path/to/backups
 ```
 
-The dump is the whole database, including password hashes and the key behind export pseudonyms. Encrypt it,
-copy it off the machine and limit who can read it. Schedule it daily; automatic backups are E15.3.
+The dump is the whole database, including password hashes and the key behind export pseudonyms. Set
+`BACKUP_KEY_FILE` (a file holding a long random passphrase, also kept off the server) to encrypt it, copy it off
+the machine and limit who can read it.
+
+For automatic backups set `EMR_BACKUP_DIR`. The running server then takes one whenever the newest is older than
+`EMR_BACKUP_HOURS` (default 24) and keeps the last `EMR_BACKUP_KEEP` (default 14). Up to that many hours of work
+can be lost. Nothing copies the files off the machine; arrange that separately.
 
 ## Restore
 
@@ -48,7 +53,20 @@ RESTORE_URL=postgres://USER:PASSWORD@localhost:5432/emr_restored tools/restore.s
 Then start the API with `DATABASE_URL` set to the restored database, sign in and open a patient. Anything
 entered after the backup is lost.
 
+## Restore drill
+
+```sh
+DRILL_ADMIN_URL=postgres://USER:PASSWORD@localhost:5432/postgres tools/restore-drill.sh /path/to/backups
+```
+
+It restores the newest backup into a scratch database, prints the restore time, the age of the backup and any
+table whose row count differs, then drops the copy. Run it monthly and write the result below.
+
 ## Restore drill record
+
+2026-12-23: encrypted backup of the 3-patient demo database, restored in about 0.3 s on one machine. All row
+counts matched; a row added after the backup was reported as lost, as expected. Says nothing about large data or
+another machine.
 
 2026-12-23: a demo database was dumped and restored into an empty database on one machine (PostgreSQL 16).
 Row counts of every table matched, the API started on the copy, a doctor signed in and opened a patient, and a
