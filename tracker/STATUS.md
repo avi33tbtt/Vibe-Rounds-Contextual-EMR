@@ -1,14 +1,14 @@
 # Status
 
 **Current phase:** E0  
-**Next task:** E0.1  
+**Next task:** E0.2  
 **Blocked:** none
 
 Work the phases in the order listed, not by number.
 
 | Phase | Title | Done |
 |---|---|---|
-| [E0](E0.md) | Skeleton and form format | 0/4 |
+| [E0](E0.md) | Skeleton and form format | 1/4 |
 | [E8](E8.md) | Terminology | 0/5 |
 | [E1](E1.md) | Records | 0/6 |
 | [E2](E2.md) | Forms | 0/6 |
