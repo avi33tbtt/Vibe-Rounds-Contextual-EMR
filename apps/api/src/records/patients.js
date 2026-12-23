@@ -1,26 +1,25 @@
 const express = require('express');
 const crypto = require('node:crypto');
-const { bad, text, date } = require('./values');
+const { bad } = require('./values');
+const { registration } = require('./registration');
 const { audit } = require('../auth/audit');
 
-const GENDERS = ['female', 'male', 'other', 'unknown'];
-const FIELDS = `i.patient_id as id, i.mrn, i.name, i.phone, p.gender, p.birth_date::text as "birthDate"`;
+const FIELDS = `i.patient_id as id, i.mrn, i.name, i.phone, p.gender, p.birth_date::text as "birthDate",
+  i.address, i.birth_estimated as "birthEstimated"`;
 const FROM = 'from patient_identity i join patient p on p.fhir_resource_id = i.patient_id';
 const like = (s) => `%${s.replace(/[\\%_]/g, '\\$&')}%`;
 
 async function addPatient(client, body) {
-  const name = text(body.name, 'Name', { required: true });
-  const phone = text(body.phone, 'Phone', { max: 30 });
-  const gender = body.gender || 'unknown';
-  if (!GENDERS.includes(gender)) throw bad(`Gender is one of: ${GENDERS.join(', ')}.`);
-  const birthDate = date(body.birthDate, 'Birth date');
+  const { name, gender, birthDate, estimated, phone, address } = registration(body);
   const id = crypto.randomUUID();
-  const resource = { resourceType: 'Patient', id, gender, ...(birthDate && { birthDate }) };
+  // FHIR allows a year alone, which is all an age can tell
+  const resource = { resourceType: 'Patient', id, gender, birthDate: estimated ? birthDate.slice(0, 4) : birthDate };
   await client.query(
     'insert into patient (fhir_resource_id, patient_id, gender, birth_date, json_content) values ($1, $1, $2, $3, $4)',
     [id, gender, birthDate, resource]
   );
-  await client.query('insert into patient_identity (patient_id, name, phone) values ($1, $2, $3)', [id, name, phone]);
+  await client.query('insert into patient_identity (patient_id, name, phone, address, birth_estimated) values ($1, $2, $3, $4, $5)',
+    [id, name, phone, address, estimated]);
   return (await client.query(`select ${FIELDS} ${FROM} where i.patient_id = $1`, [id])).rows[0];
 }
 
@@ -30,7 +29,7 @@ async function findPatient(db, id) {
   return rows[0];
 }
 
-function patientRoutes(pool) {
+function patientRoutes(pool, env = process.env) {
   const router = express.Router();
   router.use(express.json({ limit: '20kb' }));
 
@@ -58,6 +57,14 @@ function patientRoutes(pool) {
     } finally {
       client.release();
     }
+  });
+
+  // what goes on the printed card; the facility name is set at install
+  router.get('/:id/card', async (req, res) => {
+    const patient = await findPatient(pool, req.params.id);
+    await audit(pool, req.user, 'patient.card', { patient: patient.id });
+    const { mrn, name, gender, birthDate, birthEstimated } = patient;
+    res.json({ card: { facility: env.EMR_FACILITY_NAME || 'Demo clinic', number: mrn, name, gender, born: birthEstimated ? `about ${birthDate.slice(0, 4)}` : birthDate } });
   });
 
   router.get('/:id', async (req, res) => {

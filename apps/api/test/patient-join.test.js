@@ -8,7 +8,7 @@ test('an invite works once, expires, and gives a sign-in', { skip }, async (t) =
   const { pool, signIn, server } = await testApp(t);
   const doctor = await signIn('doctor');
   const patient = patientClient(server);
-  const id = (await doctor('/patients', { name: 'Test Person' })).body.patient.id;
+  const id = (await doctor('/patients', { name: 'Test Person', gender: 'unknown', age: 40 })).body.patient.id;
   const invite = async () => (await doctor(`/patients/${id}/invite`, {})).body.code;
   const account = { username: 'made-up', password: 'made-up-pass' };
 

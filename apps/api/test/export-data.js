@@ -11,7 +11,7 @@ async function seeded(t) {
   const { pool, signIn } = await testApp(t);
   await loadDemo(pool);
   const doctor = await signIn('doctor');
-  const { patient } = (await doctor('/patients', { name: NAME, phone: PHONE, birthDate: BIRTH })).body;
+  const { patient } = (await doctor('/patients', { name: NAME, gender: 'unknown', age: 40, phone: PHONE, birthDate: BIRTH })).body;
   const add = async (kind, body) => (await doctor(`/patients/${patient.id}/records/${kind}`, body)).body.record;
   const dm2 = { system: 'http://snomed.info/sct', code: '44054006' };
   const visit = await add('encounter', { start: '2026-01-05' });

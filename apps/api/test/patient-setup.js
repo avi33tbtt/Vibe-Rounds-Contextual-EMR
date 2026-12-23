@@ -12,7 +12,7 @@ async function patientSetup(t) {
   const doctor = await signIn('doctor');
   const phr = patientClient(server);
   async function addPatient(username, fieldIds = ['fpg', 'weight', 'hypo'], start = '2026-01-01') {
-    const id = (await doctor('/patients', { name: `Synthetic ${username}` })).body.patient.id;
+    const id = (await doctor('/patients', { name: `Synthetic ${username}`, gender: 'unknown', age: 40 })).body.patient.id;
     await doctor(`/patients/${id}/assignments`, { formId: 'dm2-monitoring', version: '0.1.0', fieldIds, frequency: 'daily', start });
     const { code } = (await doctor(`/patients/${id}/invite`, {})).body;
     const { token } = (await phr('/join', { code, username, password: 'made-up-pass' })).body;

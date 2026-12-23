@@ -11,7 +11,7 @@ test('trend values come by date with their unit, without entries made in error',
   const { signIn } = await testApp(t);
   await (await signIn('admin'))('/forms', { text });
   const doctor = await signIn('doctor');
-  const { patient } = (await doctor('/patients', { name: 'Test Person' })).body;
+  const { patient } = (await doctor('/patients', { name: 'Test Person', gender: 'unknown', age: 40 })).body;
   const base = `/patients/${patient.id}`;
   const send = (effective, fpg, unit) => doctor(`${base}/responses`,
     { formId: 'dm2-monitoring', version: '0.1.0', effective, answers: { fpg }, units: unit ? { fpg: unit } : {} });

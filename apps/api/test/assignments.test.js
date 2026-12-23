@@ -11,7 +11,7 @@ test('a doctor assigns and stops only fields meant for patients', { skip }, asyn
   const { signIn } = await testApp(t);
   await (await signIn('admin'))('/forms', { text });
   const doctor = await signIn('doctor');
-  const id = (await doctor('/patients', { name: 'Test Person' })).body.patient.id;
+  const id = (await doctor('/patients', { name: 'Test Person', gender: 'unknown', age: 40 })).body.patient.id;
   const at = `/patients/${id}/assignments`;
   const assign = (fieldIds, more, call = doctor) =>
     call(at, { formId: 'dm2-monitoring', version: '0.1.0', fieldIds, frequency: 'daily', ...more });

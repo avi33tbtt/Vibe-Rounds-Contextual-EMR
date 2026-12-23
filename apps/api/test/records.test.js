@@ -10,7 +10,7 @@ async function visit(t) {
   const { pool, signIn } = await testApp(t);
   await loadDemo(pool);
   const doctor = await signIn('doctor');
-  const { patient } = (await doctor('/patients', { name: 'Test Person' })).body;
+  const { patient } = (await doctor('/patients', { name: 'Test Person', gender: 'unknown', age: 40 })).body;
   const path = (kind) => `/patients/${patient.id}/records/${kind}`;
   return { pool, signIn, doctor, patient, path };
 }

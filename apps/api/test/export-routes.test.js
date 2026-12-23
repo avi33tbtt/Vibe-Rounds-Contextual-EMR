@@ -5,7 +5,7 @@ const { seeded, NAME } = require('./export-data');
 
 test('exports chosen patients and logs each export', { skip }, async (t) => {
   const { pool, signIn, doctor, patient } = await seeded(t);
-  const other = (await doctor('/patients', { name: 'Other Person' })).body.patient;
+  const other = (await doctor('/patients', { name: 'Other Person', gender: 'unknown', age: 40 })).body.patient;
   const run = (body, call = doctor) => call('/exports', { format: 'bundle', ...body });
   const people = (res) => res.body.entry.filter((e) => e.resource.resourceType === 'Patient').length;
 

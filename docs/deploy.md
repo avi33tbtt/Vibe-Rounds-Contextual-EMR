@@ -14,6 +14,7 @@ export DATABASE_URL=postgres://USER:PASSWORD@localhost:5432/emr   # an empty dat
 export EMR_WEB_DIR="$PWD/apps/web/dist"
 export EMR_SECURE_COOKIE=on                                       # sign-in cookie over HTTPS only
 EMR_PASSWORD='choose-10-or-more' npm run create:user -- admin admin
+export EMR_FACILITY_NAME="Clinic name"                           # printed on patient ID cards
 npm run start -w @emr/api                                         # listens on 127.0.0.1:3000
 ```
 

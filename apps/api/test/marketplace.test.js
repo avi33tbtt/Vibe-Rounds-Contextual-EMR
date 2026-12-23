@@ -61,7 +61,7 @@ test('a Marketplace form is offered from the cached index without a patient code
   const admin = await signIn('admin');
   assert.equal((await admin('/forms/index', {})).body.available.length, 1);
   const doctor = await signIn('doctor');
-  const id = (await doctor('/patients', { name: 'Test Person' })).body.patient.id;
+  const id = (await doctor('/patients', { name: 'Test Person', gender: 'unknown', age: 40 })).body.patient.id;
   await doctor(`/patients/${id}/records/diagnosis`, { concept: { system: 'http://snomed.info/sct', code: '44054006' } });
   const offers = async () => (await doctor(`/patients/${id}/offers`)).body.offers;
   assert.deepEqual((await offers()).map((o) => [o.formId, o.installed]), [['dm2-monitoring', false]]);

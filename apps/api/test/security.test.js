@@ -43,7 +43,7 @@ test('roles limit clinical data; sessions expire; patient sign-in locks', { skip
 test('a front desk account cannot read clinical data', { skip }, async (t) => {
   const { signIn } = await testApp(t);
   const desk = await signIn('frontdesk');
-  const id = (await desk('/patients', { name: 'Synthetic Desk' })).body.patient.id;
+  const id = (await desk('/patients', { name: 'Synthetic Desk', gender: 'unknown', age: 40 })).body.patient.id;
   for (const path of ['records/diagnosis', 'responses', 'offers', 'recent', 'reported', 'assignments']) {
     assert.equal((await desk(`/patients/${id}/${path}`)).status, 403, path);
   }

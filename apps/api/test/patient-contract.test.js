@@ -20,7 +20,7 @@ const same = (real, shown, where) => {
 
 test('the patient API answers as its fixtures say', { skip }, async (t) => {
   const { doctor, phr } = await patientSetup(t);
-  const id = (await doctor('/patients', { name: 'Synthetic Contract' })).body.patient.id;
+  const id = (await doctor('/patients', { name: 'Synthetic Contract', gender: 'unknown', age: 40 })).body.patient.id;
   await doctor(`/patients/${id}/assignments`, { formId: 'dm2-monitoring', version: '0.1.0', fieldIds: ['fpg'], frequency: 'daily', start: '2026-01-01' });
   const { code } = (await doctor(`/patients/${id}/invite`, {})).body;
 

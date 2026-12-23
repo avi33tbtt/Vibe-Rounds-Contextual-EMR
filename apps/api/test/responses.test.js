@@ -14,7 +14,7 @@ async function setup(t) {
   const admin = await signIn('admin');
   await admin('/forms', { text });
   const doctor = await signIn('doctor');
-  const { patient } = (await doctor('/patients', { name: 'Test Person' })).body;
+  const { patient } = (await doctor('/patients', { name: 'Test Person', gender: 'unknown', age: 40 })).body;
   const at = `/patients/${patient.id}/responses`;
   const send = (answers, more) => doctor(at, { formId: 'dm2-monitoring', version: '0.1.0', answers, ...more });
   return { pool, signIn, admin, doctor, at, send };

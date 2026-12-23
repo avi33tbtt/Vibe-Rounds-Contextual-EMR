@@ -6,8 +6,9 @@ import Invite from './Invite.jsx';
 import Offers from './Offers.jsx';
 import FormEntry from './FormEntry.jsx';
 import Reported from './Reported.jsx';
+import IdCard from './IdCard.jsx';
 
-const blank = { name: '', gender: 'unknown', birthDate: '', phone: '' };
+const blank = { name: '', gender: '', birthDate: '', age: '', phone: '', address: '' };
 
 export default function Patients({ role }) {
   const [q, setQ] = useState('');
@@ -46,14 +47,18 @@ export default function Patients({ role }) {
       </ul>
       <form onSubmit={add}>
         <label>Name <input value={form.name} onChange={set('name')} required /></label>
-        <label>Gender <select value={form.gender} onChange={set('gender')}>
-          {['unknown', 'female', 'male', 'other'].map((g) => <option key={g}>{g}</option>)}
+        <label>Gender <select value={form.gender} onChange={set('gender')} required>
+          <option value="">choose</option>
+          {['female', 'male', 'other', 'unknown'].map((g) => <option key={g}>{g}</option>)}
         </select></label>
         <label>Birth date <input type="date" value={form.birthDate} onChange={set('birthDate')} /></label>
+        <label>or age <input type="number" min="0" max="125" value={form.age} onChange={set('age')} disabled={Boolean(form.birthDate)} required={!form.birthDate} /></label>
         <label>Phone <input value={form.phone} onChange={set('phone')} /></label>
-        <button>Add patient</button>
+        <label>Address <input value={form.address} onChange={set('address')} /></label>
+        <button>Register patient</button>
       </form>
-      {open && <h3>{open.name} ({open.mrn}) {open.gender} {open.birthDate}</h3>}
+      {open && <h3>{open.name} ({open.mrn}) {open.gender} {open.birthDate}{open.birthEstimated && ' (year estimated)'}</h3>}
+      {open && <IdCard key={`card|${open.id}`} patientId={open.id} />}
       {open && ['doctor', 'nurse'].includes(role) && <Invite key={`invite|${open.id}`} patientId={open.id} />}
       {open && ['doctor', 'nurse'].includes(role) && <Assignments key={`assign|${open.id}`} patientId={open.id} canWrite={role === 'doctor'} />}
       {open && ['doctor', 'nurse'].includes(role) && <Reported key={`reported|${open.id}|${changes}`} patientId={open.id} />}

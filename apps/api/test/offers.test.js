@@ -14,7 +14,7 @@ test('a diabetes diagnosis offers the DM2 form until it is dismissed', { skip },
   const admin = await signIn('admin');
   await admin('/forms', { text });
   const doctor = await signIn('doctor');
-  const add = async () => (await doctor('/patients', { name: 'Test Person' })).body.patient.id;
+  const add = async () => (await doctor('/patients', { name: 'Test Person', gender: 'unknown', age: 40 })).body.patient.id;
   const [id, other] = [await add(), await add()];
   const offers = async (p) => (await doctor(`/patients/${p}/offers`)).body.offers;
   assert.deepEqual(await offers(id), []);

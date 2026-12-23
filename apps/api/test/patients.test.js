@@ -8,7 +8,7 @@ test('add, search and open synthetic patients', { skip }, async (t) => {
   const desk = await signIn('frontdesk');
   const added = await desk('/patients', { name: 'Test Person One', gender: 'female', birthDate: '1970-05-17', phone: '000-111' });
   assert.equal(added.status, 201);
-  await desk('/patients', { name: 'Test Person Two' });
+  await desk('/patients', { name: 'Test Person Two', gender: 'unknown', age: 40 });
   const { id, mrn } = added.body.patient;
   const names = async (q) => (await desk(`/patients?q=${encodeURIComponent(q)}`)).body.patients.map((p) => p.name);
   assert.deepEqual(await names('person'), ['Test Person One', 'Test Person Two']);

@@ -19,7 +19,7 @@ Product scope: [09-product](09-product.md).
 |---|---|
 | Stack | As in the overview |
 | First users | One clinic, adult outpatient type 2 diabetes, then general OPD |
-| Country pack | Ask the owner before E9; until then generic |
+| Country pack | Not yet answered. E9 was built generic (2026-12-23); owner to name the country |
 | Deployment | One facility per install, on a local server or private cloud |
 | Patient-entered values in exports | Included, marked. The apps do not yet filter on the mark |
 | Patient sign-in | Invite link plus password; no SMS at first |

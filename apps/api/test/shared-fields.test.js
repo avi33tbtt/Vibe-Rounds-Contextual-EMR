@@ -23,7 +23,7 @@ test('a shared code is stored once, and a recent value is shown but not saved ag
   await admin('/forms', { text });
   await admin('/forms', { text: second });
   const doctor = await signIn('doctor');
-  const id = (await doctor('/patients', { name: 'Test Person' })).body.patient.id;
+  const id = (await doctor('/patients', { name: 'Test Person', gender: 'unknown', age: 40 })).body.patient.id;
   const count = async () => (await pool.query('select count(*)::int as n from observation')).rows[0].n;
 
   const saved = await doctor(`/patients/${id}/responses/together`, { forms: [
