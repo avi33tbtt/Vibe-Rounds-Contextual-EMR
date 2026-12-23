@@ -11,6 +11,7 @@ import Merge from './Merge.jsx';
 import Documents from './Documents.jsx';
 import Visit from './Visit.jsx';
 import Queue from './Queue.jsx';
+import Inpatient from './Inpatient.jsx';
 import LabWorklist from './LabWorklist.jsx';
 import CriticalInbox from './CriticalInbox.jsx';
 import Appointments from './Appointments.jsx';
@@ -51,6 +52,7 @@ export default function Patients({ role, username }) {
       {['doctor', 'nurse'].includes(role) && <CriticalInbox role={role} onOpen={show} />}
       <Queue patient={open} onOpen={show} />
       {['doctor', 'nurse'].includes(role) && <LabWorklist role={role} onOpen={show} />}
+      {['admin', 'doctor', 'nurse'].includes(role) && <Inpatient role={role} patient={open} onOpen={show} />}
       <Appointments patient={open} role={role} username={username} />
       <section aria-label="Patients">
         <h2>Patients</h2>

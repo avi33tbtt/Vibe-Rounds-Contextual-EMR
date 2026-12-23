@@ -5,7 +5,7 @@ const { audit } = require('../auth/audit');
 
 // table -> its key column. Table names here are fixed text, never request text.
 const CLINICAL = ['encounter', 'observation', 'diagnosis', 'procedure', 'immunization', 'medication', 'allergy'];
-const MOVES = { ...Object.fromEntries(CLINICAL.map((t) => [t, 'fhir_resource_id'])), form_response: 'id', assignment: 'id', patient_entry: 'entry_id', appointment: 'id', queue_token: 'id', visit_note: 'id', prescription: 'id', attachment: 'id', letter: 'id', clinical_order: 'id' };
+const MOVES = { ...Object.fromEntries(CLINICAL.map((t) => [t, 'fhir_resource_id'])), form_response: 'id', assignment: 'id', patient_entry: 'entry_id', appointment: 'id', queue_token: 'id', visit_note: 'id', prescription: 'id', attachment: 'id', letter: 'id', clinical_order: 'id', admission: 'id' };
 
 async function transaction(pool, work) {
   const client = await pool.connect();
@@ -47,6 +47,9 @@ async function merge(pool, user, { sourceId, targetId, reason }) {
     );
     if (clash.rowCount) throw bad('Both records hold a patient entry with the same id. Nothing was merged.', 409);
 
+    const inBeds = await client.query('select 1 from admission where patient_id = any($1) and discharged_at is null', [[sourceId, targetId]]);
+    if (inBeds.rowCount > 1) throw bad('Both records are admitted. Discharge one first. Nothing was merged.', 409);
+
     // the same field asked of both: the source's request is stopped, and started again by an undo
     const stopped = (await client.query(
       `update assignment s set stopped_at = now(), stopped_by = $3 where s.patient_id = $1 and s.stopped_at is null and exists (
@@ -83,6 +86,9 @@ async function undo(pool, user, id) {
       'select 1 from patient_merge where id > $1 and undone_at is null and (source_id = any($2) or target_id = any($2))', [id, [source, target]]
     );
     if (later.rowCount) throw bad('A later merge involves one of these patients. Undo that one first.', 409);
+    const inBeds = await client.query('select 1 from admission where discharged_at is null and (id::text = any($1) or patient_id = $2)',
+      [moved.admission || [], source]);
+    if (inBeds.rowCount > 1) throw bad('Undoing would leave one patient in two beds. Discharge one first.', 409);
     for (const table of Object.keys(MOVES)) await move(client, table, moved[table] || [], target, source);
     await client.query('update assignment set stopped_at = null, stopped_by = null where id = any($1)', [moved.stopped]);
     await client.query('update patient_identity set merged_into = null where patient_id = $1', [source]);
