@@ -1,0 +1,4 @@
+id	effectiveTime	active	moduleId	sourceId	destinationId	relationshipGroup	typeId	characteristicTypeId	modifierId
+1	20260101	1	9	900001	900002	0	116680003	0	0
+1	20260101	0	9	900001	900003	0	116680003	0	0
+1	20260101	1	9	900001	900004	0	363698007	0	0

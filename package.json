@@ -15,7 +15,8 @@
     "test": "node --test",
     "dev": "concurrently -k -n api,web \"npm run start -w @emr/api\" \"npm run dev -w @emr/web\"",
     "migrate": "npm run migrate -w @emr/api",
-    "load:demo": "npm run load:demo -w @emr/api"
+    "load:demo": "npm run load:demo -w @emr/api",
+    "load:file": "npm run load:file -w @emr/api --"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

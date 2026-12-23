@@ -1,0 +1,5 @@
+id	effectiveTime	active	moduleId	conceptId	languageCode	typeId	term	caseSignificanceId
+1	20260101	1	9	900001	en	900000000000003001	Made-up fever (disorder)	0
+2	20260101	1	9	900001	en	900000000000013009	Pretend pyrexia	0
+3	20260101	0	9	900001	en	900000000000013009	Inactive name	0
+4	20260101	1	9	900002	en	900000000000003001	Made-up illness (disorder)	0

@@ -15,6 +15,8 @@ npm ci
 createdb emr
 export DATABASE_URL=postgres://USER:PASSWORD@localhost:5432/emr
 npm run load:demo   # creates the tables and loads the demo codes
+# optional, real files you hold a licence for (put them in terminology-files/ or EMR_TERMINOLOGY_DIR):
+# npm run load:file -- --file Loinc.csv --type loinc --release 2.x --licence "..."
 npm run dev         # API on :3000, web on http://localhost:5173
 ```
 

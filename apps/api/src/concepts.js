@@ -22,7 +22,7 @@ const SEARCH = `
     and ($4::text is null or c.system = $4)
     and ($5::text is null or c.category = $5)
   group by c.id, s.id
-  order by rank, c.display, c.code
+  order by rank, (s.kind = 'demo'), c.display, c.code
   limit $6`;
 
 async function searchConcepts(pool, { q, system, category, limit = 20 } = {}) {

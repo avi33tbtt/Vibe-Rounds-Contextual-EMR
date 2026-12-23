@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node src/server.js",
     "migrate": "node src/migrate.js",
-    "load:demo": "node src/load-demo.js"
+    "load:demo": "node src/load-demo.js",
+    "load:file": "node src/terminology/load.js"
   },
   "dependencies": {
     "express": "^5.3.0",
