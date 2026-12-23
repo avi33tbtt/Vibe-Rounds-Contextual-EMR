@@ -27,8 +27,8 @@ async function main(out) {
       if (saved.status !== 201) throw new Error(saved.body.error);
     }
   }
-  const login = await doctor('/exports', { scope: 'all', format: 'bundle' });
-  fs.writeFileSync(out, login.body.entry.map((e) => `${JSON.stringify(e.resource)}\n`).join(''));
+  const exported = await doctor('/exports', { scope: 'all', format: 'bundle' });
+  fs.writeFileSync(out, exported.body.entry.map((e) => `${JSON.stringify(e.resource)}\n`).join(''));
   const held = await readResources(pool);
   const counts = Object.fromEntries(Object.keys(TABLES).map((t) => [t, held.filter((r) => r.resourceType === TABLES[t]).length]));
   const codes = {};
