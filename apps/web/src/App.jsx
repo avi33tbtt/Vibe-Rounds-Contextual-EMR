@@ -8,6 +8,7 @@ import SignIn from './SignIn.jsx';
 import AccessAdmin from './AccessAdmin.jsx';
 import Emergency from './Emergency.jsx';
 import Reports from './Reports.jsx';
+import DataAdmin from './DataAdmin.jsx';
 import FacilityAdmin from './FacilityAdmin.jsx';
 
 export default function App() {
@@ -56,7 +57,7 @@ export default function App() {
             <ConceptSearch />
             {['admin', 'doctor'].includes(user.role) && !off.includes('export') && <Export />}
             {['admin', 'doctor'].includes(user.role) && !off.includes('reports') && <Reports />}
-            {user.role === 'admin' && <><FacilityAdmin onChange={loadMe} /><AccessAdmin /><FormImport /><TerminologyAdmin /></>}
+            {user.role === 'admin' && <><FacilityAdmin onChange={loadMe} /><AccessAdmin /><DataAdmin /><FormImport /><TerminologyAdmin /></>}
           </>
         ) : <SignIn onUser={loadMe} />}
       </main>

@@ -34,6 +34,7 @@ const { pharmacyRoutes } = require('./pharmacy/routes');
 const { facilityRoutes } = require('./admin/facility');
 const { accessRoutes, emergencyRoutes } = require('./admin/permissions');
 const { reportRoutes } = require('./admin/reports');
+const { dataRoutes } = require('./admin/data');
 const { moduleOff } = require('./admin/areas');
 const { authRoutes, requireUser } = require('./auth/routes');
 
@@ -56,6 +57,7 @@ function createApp({ pool, env = process.env } = {}) {
     app.use('/api/access', requireUser(pool, 'admin'), accessRoutes(pool));
     app.use('/api/emergency', requireUser(pool), emergencyRoutes(pool));
     app.use('/api/reports', requireUser(pool, 'admin', 'doctor'), reportRoutes(pool));
+    app.use('/api/data', requireUser(pool, 'admin'), dataRoutes(pool));
     app.use('/api/patient', async (_req, res, next) => (await moduleOff(pool, 'patient-app')
       ? res.status(403).json({ error: 'This module is switched off.' }) : next()));
     app.use('/api/patient', patientAuthRoutes(pool));
@@ -87,7 +89,7 @@ function createApp({ pool, env = process.env } = {}) {
     app.use('/api/forms', requireUser(pool), formRoutes(pool, env));
     app.use('/api/patients', requireUser(pool), patientRoutes(pool, env));
   } else {
-    app.use(['/api/auth', '/api/concepts', '/api/terminology', '/api/patients', '/api/forms', '/api/merges', '/api/appointments', '/api/queue', '/api/visit-templates', '/api/exports', '/api/patient', '/api/lab', '/api/critical', '/api/wards', '/api/inpatient', '/api/billing', '/api/pharmacy', '/api/facility', '/api/access', '/api/emergency', '/api/reports'], (_req, res) => {
+    app.use(['/api/auth', '/api/concepts', '/api/terminology', '/api/patients', '/api/forms', '/api/merges', '/api/appointments', '/api/queue', '/api/visit-templates', '/api/exports', '/api/patient', '/api/lab', '/api/critical', '/api/wards', '/api/inpatient', '/api/billing', '/api/pharmacy', '/api/facility', '/api/access', '/api/emergency', '/api/reports', '/api/data'], (_req, res) => {
       res.status(503).json({ error: 'database not configured' });
     });
   }
