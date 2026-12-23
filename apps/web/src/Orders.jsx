@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
+import ResultLine from './ResultLine.jsx';
 
 export default function Orders({ patientId, visitId, canWrite }) {
   const path = `/patients/${patientId}/orders`;
@@ -56,7 +57,7 @@ export default function Orders({ patientId, visitId, canWrite }) {
       <ul>
         {orders.map((o) => (
           <li key={o.id}>
-            {o.display} ({o.priority}): <strong>{o.status}</strong>
+            {o.display} ({o.priority}): <strong>{o.status}</strong> <ResultLine result={o.result} />
             {canWrite && ['ordered', 'collected', 'received'].includes(o.status)
               && <button type="button" onClick={() => cancel(o.id)}>Cancel</button>}
           </li>

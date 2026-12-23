@@ -9,8 +9,9 @@ const { requireUser } = require('../auth/routes');
 const { audit } = require('../auth/audit');
 const { catalogue, CATEGORY } = require('./catalogue');
 const { number, logState, lockOrder, moveOrder } = require('./state');
+const { RESULT } = require('./result-view');
 
-const ORDER = `o.id, o.encounter_id as "visitId", o.category, o.system, o.code, o.display, o.priority, o.note, o.status,
+const ORDER = `o.id, o.encounter_id as "visitId", o.category, ${RESULT}, o.display, o.priority, o.note, o.status,
   u.username as "orderedBy", o.ordered_at as "orderedAt",
   (select json_agg(json_build_object('status', e.status, 'detail', e.detail, 'by', w.username, 'at', e.at) order by e.id)
      from order_event e join app_user w on w.id = e.user_id where e.order_id = o.id) as history`;

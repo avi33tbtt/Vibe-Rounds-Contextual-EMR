@@ -4,6 +4,9 @@ const { text } = require('../records/values');
 const { inTransaction } = require('../records/routes');
 const { audit } = require('../auth/audit');
 const { number, lockOrder, moveOrder } = require('./state');
+const { resultRoutes } = require('./results');
+const { RESULT } = require('./result-view');
+const { rangeFor } = require('./ranges');
 
 // step -> the states it starts from and the state it leads to
 const STEPS = {
@@ -18,14 +21,17 @@ function worklistRoutes(pool) {
 
   router.get('/worklist', async (req, res) => {
     const { rows } = await pool.query(
-      `select o.id, o.patient_id as "patientId", p.mrn, p.name, o.display, o.priority, o.note, o.status, o.ordered_at as "orderedAt"
+      `select o.id, o.patient_id as "patientId", p.mrn, p.name, o.display, o.priority, o.note, o.status, o.ordered_at as "orderedAt", ${RESULT}
        from clinical_order o join patient_identity p on p.patient_id = o.patient_id
        where o.category = 'lab' and o.status in ('ordered', 'collected', 'received', 'resulted')
        order by (o.priority = 'urgent') desc, o.id limit 500`
     );
     await audit(pool, req.user, 'lab.worklist');
-    res.json({ orders: rows });
+    res.json({ orders: rows.map((o) => ({ ...o, unit: rangeFor(o.system, o.code)?.unit || '' })) });
   });
+
+  // ahead of the specimen steps, which pass on any name they do not know
+  resultRoutes(router, pool);
 
   router.post('/:orderId/:step', async (req, res, next) => {
     if (!Object.hasOwn(STEPS, req.params.step)) return next();
