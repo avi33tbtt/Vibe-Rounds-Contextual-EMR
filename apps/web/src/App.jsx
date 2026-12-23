@@ -3,6 +3,7 @@ import ConceptSearch from './ConceptSearch.jsx';
 import TerminologyAdmin from './TerminologyAdmin.jsx';
 import FormImport from './FormImport.jsx';
 import Patients from './Patients.jsx';
+import Export from './Export.jsx';
 import SignIn from './SignIn.jsx';
 
 export default function App() {
@@ -36,6 +37,7 @@ export default function App() {
           <p>{user.username} ({user.role}) <button type="button" onClick={signOut}>Sign out</button></p>
           <Patients role={user.role} />
           <ConceptSearch />
+          {['admin', 'doctor'].includes(user.role) && <Export />}
           {user.role === 'admin' && <><FormImport /><TerminologyAdmin /></>}
         </>
       ) : <SignIn onUser={setUser} />}
