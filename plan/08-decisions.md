@@ -23,4 +23,5 @@ Product scope: [09-product](09-product.md).
 | Deployment | One facility per install, on a local server or private cloud |
 | Patient-entered values in exports | Included, marked. The apps do not yet filter on the mark |
 | Encryption at rest (E15.1) | Full-disk encryption on the database server (LUKS or BitLocker), checked at install. Only two-step secrets are encrypted by the app |
+| Screen languages (E15.5) | English only until the owner names the country and languages; then move screen text into one file per language |
 | Patient sign-in | Invite link plus password; no SMS at first |

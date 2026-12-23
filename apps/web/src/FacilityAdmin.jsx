@@ -10,7 +10,7 @@ export default function FacilityAdmin({ onChange }) {
   useEffect(() => { load(); }, [load]);
   const send = async (path, body) => {
     setError('');
-    try { await api(path, body); await load(); onChange(); } catch (err) { setError(err.message); }
+    try { await api(path, body); await load(); onChange(); return true; } catch (err) { setError(err.message); return false; }
   };
 
   return (
@@ -32,7 +32,7 @@ export default function FacilityAdmin({ onChange }) {
           <li key={d.id}>{d.name}{!d.active && ' (closed)'} <button type="button" onClick={() => send(`/facility/departments/${d.id}`, { active: !d.active })}>{d.active ? 'Close' : 'Reopen'}</button></li>
         ))}
       </ul>
-      <form onSubmit={(e) => { e.preventDefault(); send('/facility/departments', { name: department }).then(() => setDepartment('')); }}>
+      <form onSubmit={async (e) => { e.preventDefault(); if (await send('/facility/departments', { name: department })) setDepartment(''); }}>
         <label>New department <input value={department} maxLength={100} onChange={(e) => setDepartment(e.target.value)} required /></label>
         <button>Add</button>
       </form>

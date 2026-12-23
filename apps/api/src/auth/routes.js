@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const { checkPassword, hashPassword } = require('./password');
 const { audit } = require('./audit');
 const { open } = require('./crypt');
+const { once } = require('./once');
 const { matchStep } = require('./totp');
 const { mfaRoutes } = require('./mfa');
 const { MODULES, areaOf, moduleOff } = require('../admin/areas');
@@ -50,7 +51,7 @@ function requireUser(pool, ...roles) {
       if (emergency) await audit(pool, user, 'emergency.use', { area, method: req.method, path: req.originalUrl.split('?')[0] });
     }
     req.user = user;
-    next();
+    await once(pool, req, res, next);
   };
 }
 

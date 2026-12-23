@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from './api.js';
+import { api, send } from './api.js';
 import Letters from './Letters.jsx';
 
 export default function Documents({ patientId, role }) {
@@ -14,9 +14,11 @@ export default function Documents({ patientId, role }) {
     const [file] = input.files;
     if (!file) return;
     setError('');
-    const res = await fetch(`/api${path}?name=${encodeURIComponent(file.name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
-    // a file over the limit is refused before it is read
-    if (!res.ok) setError(res.status === 413 ? 'The file is over 5 MB.' : (await res.json().catch(() => ({}))).error || 'Upload failed.');
+    try {
+      await send(`${path}?name=${encodeURIComponent(file.name)}`, {
+        body: file, type: 'application/octet-stream', signature: `${file.size} ${file.lastModified}`
+      });
+    } catch (err) { setError(err.message); }
     input.value = '';
     await load();
   };

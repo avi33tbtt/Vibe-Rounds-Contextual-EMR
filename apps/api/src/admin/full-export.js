@@ -2,7 +2,7 @@
 // The file names patients: it is for moving or keeping the facility's data, not for analysis.
 
 // sessions, invites and the key behind pseudonyms stay in the database
-const SKIP = new Set(['session', 'patient_session', 'patient_invite', 'export_key', 'schema_migration']);
+const SKIP = new Set(['session', 'patient_session', 'patient_invite', 'export_key', 'schema_migration', 'request_key']);
 const SECRET = /password|token_hash|mfa_secret/;
 
 const encode = (row) => Object.fromEntries(Object.entries(row)

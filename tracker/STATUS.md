@@ -1,8 +1,8 @@
 # Status
 
-**Current phase:** E15  
-**Next task:** E15.5  
-**Blocked:** E15.1, E15.2 (see Notes)
+**Current phase:** E16  
+**Next task:** E16.1  
+**Blocked:** E15.1, E15.2, E15.5 (see Notes)
 
 Work the phases in the order listed, not by number.
 

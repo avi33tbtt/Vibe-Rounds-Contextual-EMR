@@ -34,6 +34,14 @@ It backs up, pulls, installs, builds and applies migrations. If any step fails i
 rebuilds it. Migrations run in one transaction, so a failed one leaves the database as it was. There are no down
 migrations: to undo an upgrade that succeeded, restore the backup into an empty database and run the old version.
 
+## Slow or lost network, and load
+
+A save that gets no answer in 20 seconds shows an error and keeps what was typed. Saving again is safe: the server
+does it once (for a day, unless the page was reloaded). There is no offline entry.
+
+`node tools/load-run.js 1000 30` on a demo install: on 2026-12-23, one machine, 1000 registrations by 30 callers
+took 4.6 s, none failed or lost, 95th percentile 201 ms. This is not a test of the real server or network.
+
 ## Monitor
 
 - Have a monitor call `/api/health` every minute. It answers 503 when the database is down; no answer means the
