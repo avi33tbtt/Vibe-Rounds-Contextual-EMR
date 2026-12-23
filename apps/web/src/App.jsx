@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import ConceptSearch from './ConceptSearch.jsx';
 import TerminologyAdmin from './TerminologyAdmin.jsx';
+import Patients from './Patients.jsx';
 import SignIn from './SignIn.jsx';
 
 export default function App() {
@@ -32,6 +33,7 @@ export default function App() {
       {user ? (
         <>
           <p>{user.username} ({user.role}) <button type="button" onClick={signOut}>Sign out</button></p>
+          <Patients />
           <ConceptSearch />
           {user.role === 'admin' && <TerminologyAdmin />}
         </>

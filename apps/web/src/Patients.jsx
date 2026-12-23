@@ -1,0 +1,50 @@
+import { useState } from 'react';
+import { api } from './api.js';
+
+const blank = { name: '', gender: 'unknown', birthDate: '', phone: '' };
+
+export default function Patients() {
+  const [q, setQ] = useState('');
+  const [found, setFound] = useState([]);
+  const [open, setOpen] = useState(null);
+  const [form, setForm] = useState(blank);
+  const [error, setError] = useState('');
+
+  const run = async (work) => {
+    setError('');
+    try { await work(); } catch (err) { setError(err.message); }
+  };
+  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  const search = (e) => { e.preventDefault(); run(async () => setFound((await api(`/patients?q=${encodeURIComponent(q)}`)).patients)); };
+  const show = (id) => run(async () => setOpen((await api(`/patients/${id}`)).patient));
+  const add = (e) => {
+    e.preventDefault();
+    run(async () => { setOpen((await api('/patients', form)).patient); setForm(blank); });
+  };
+
+  return (
+    <section>
+      <h2>Patients</h2>
+      {error && <p role="alert">{error}</p>}
+      <form onSubmit={search}>
+        <label>Find by name, MRN or phone <input type="search" value={q} onChange={(e) => setQ(e.target.value)} minLength={2} required /></label>
+        <button>Find</button>
+      </form>
+      <ul>
+        {found.map((p) => (
+          <li key={p.id}><button type="button" onClick={() => show(p.id)}>{p.name}</button> {p.mrn} {p.birthDate}</li>
+        ))}
+      </ul>
+      <form onSubmit={add}>
+        <label>Name <input value={form.name} onChange={set('name')} required /></label>
+        <label>Gender <select value={form.gender} onChange={set('gender')}>
+          {['unknown', 'female', 'male', 'other'].map((g) => <option key={g}>{g}</option>)}
+        </select></label>
+        <label>Birth date <input type="date" value={form.birthDate} onChange={set('birthDate')} /></label>
+        <label>Phone <input value={form.phone} onChange={set('phone')} /></label>
+        <button>Add patient</button>
+      </form>
+      {open && <h3>{open.name} ({open.mrn}) {open.gender} {open.birthDate}</h3>}
+    </section>
+  );
+}
