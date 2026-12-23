@@ -9,6 +9,7 @@ export default function Patients({ role }) {
   const [q, setQ] = useState('');
   const [found, setFound] = useState([]);
   const [open, setOpen] = useState(null);
+  const [saves, setSaves] = useState(0);
   const [form, setForm] = useState(blank);
   const [error, setError] = useState('');
 
@@ -47,8 +48,8 @@ export default function Patients({ role }) {
         <button>Add patient</button>
       </form>
       {open && <h3>{open.name} ({open.mrn}) {open.gender} {open.birthDate}</h3>}
-      {open && ['doctor', 'nurse'].includes(role) && <FormEntry key={open.id} />}
-      {open && ['doctor', 'nurse'].includes(role) && <Records patientId={open.id} role={role} />}
+      {open && ['doctor', 'nurse'].includes(role) && <FormEntry key={open.id} patientId={open.id} onSaved={() => setSaves((n) => n + 1)} />}
+      {open && ['doctor', 'nurse'].includes(role) && <Records key={saves} patientId={open.id} role={role} />}
     </section>
   );
 }

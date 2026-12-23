@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { api } from './api.js';
 import FormFields from './FormFields.jsx';
 
-export default function FormEntry() {
+export default function FormEntry({ patientId, onSaved }) {
   const [forms, setForms] = useState([]);
   const [form, setForm] = useState(null);
   const [answers, setAnswers] = useState({});
   const [units, setUnits] = useState({});
   const [error, setError] = useState('');
+  const [effective, setEffective] = useState('');
+  const [message, setMessage] = useState('');
 
   useEffect(() => {
     api('/forms').then((b) => setForms(b.forms.filter((f) => f.status !== 'retired'))).catch((e) => setError(e.message));
@@ -19,9 +21,23 @@ export default function FormEntry() {
     setAnswers({});
     setUnits({});
     setError('');
+    setMessage('');
     if (!chosen) return;
     try {
       setForm((await api(`/forms/${encodeURIComponent(chosen.formId)}/${encodeURIComponent(chosen.version)}`)).form);
+    } catch (err) { setError(err.message); }
+  };
+
+  const save = async (e) => {
+    e.preventDefault();
+    setError('');
+    setMessage('');
+    try {
+      const { response } = await api(`/patients/${patientId}/responses`, { formId: form.id, version: form.version, answers, units, effective });
+      setAnswers({});
+      setUnits({});
+      setMessage(`Saved ${response.records.length} record(s).`);
+      onSaved();
     } catch (err) { setError(err.message); }
   };
 
@@ -34,9 +50,14 @@ export default function FormEntry() {
         {forms.map((f, i) => <option key={`${f.formId}|${f.version}`} value={i}>{f.title} {f.version} ({f.status})</option>)}
       </select></label>
       {form && (
-        <FormFields form={form} answers={answers} units={units}
-          onAnswer={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} onUnit={(id, v) => setUnits((u) => ({ ...u, [id]: v }))} />
+        <form onSubmit={save} aria-label={form.title} noValidate>
+          <label>Date <input type="date" value={effective} onChange={(e) => setEffective(e.target.value)} /></label>
+          <FormFields form={form} answers={answers} units={units}
+            onAnswer={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} onUnit={(id, v) => setUnits((u) => ({ ...u, [id]: v }))} />
+          <button>Save form</button>
+        </form>
       )}
+      {message && <p role="status">{message}</p>}
     </section>
   );
 }

@@ -25,6 +25,12 @@ async function inTransaction(pool, work) {
   }
 }
 
+async function insertRecord(db, table, kind, patientId, id, columns, resource) {
+  const values = { fhir_resource_id: id, fhir_resource_type: kind.resourceType, patient_id: patientId, ...columns, json_content: resource };
+  const names = Object.keys(values);
+  await db.query(`insert into ${table} (${names.join(', ')}) values (${names.map((_, i) => `$${i + 1}`).join(', ')})`, Object.values(values));
+}
+
 // builds the columns and the resource; patient and visit references are set here
 async function prepare(db, kind, patientId, id, input) {
   const { columns, resource } = await kind.build(db, input);
@@ -65,9 +71,7 @@ function recordRoutes(pool) {
     const id = crypto.randomUUID();
     const record = await inTransaction(pool, async (client) => {
       const { columns, resource } = await prepare(client, req.kind, patient.id, id, req.body || {});
-      const values = { fhir_resource_id: id, fhir_resource_type: req.kind.resourceType, patient_id: patient.id, ...columns, json_content: resource };
-      const names = Object.keys(values);
-      await client.query(`insert into ${req.table} (${names.join(', ')}) values (${names.map((_, i) => `$${i + 1}`).join(', ')})`, Object.values(values));
+      await insertRecord(client, req.table, req.kind, patient.id, id, columns, resource);
       await audit(client, req.user, 'record.add', { kind: req.table, id });
       return { id, resource };
     });
@@ -118,4 +122,4 @@ function recordRoutes(pool) {
   return router;
 }
 
-module.exports = { recordRoutes };
+module.exports = { recordRoutes, prepare, insertRecord, inTransaction };
