@@ -1,6 +1,6 @@
 # Vibe Rounds Contextual EMR
 
-**Demo data only. Not yet for clinical use.** Not built yet.
+**Demo data only. Not yet for clinical use.** Early build: forms format and terminology search only.
 
 A complete EMR (front desk to billing) with contextual entry forms, a patient PHR app, and a feed to the Vibe Rounds analytics apps.
 
@@ -8,4 +8,17 @@ A complete EMR (front desk to billing) with contextual entry forms, a patient PH
 
 ## Run
 
-Needs Node 22. `npm ci`, then `npm run lint` and `npm test`.
+Needs Node 22 and PostgreSQL 16.
+
+```sh
+npm ci
+createdb emr
+export DATABASE_URL=postgres://USER:PASSWORD@localhost:5432/emr
+npm run load:demo   # creates the tables and loads the demo codes
+npm run dev         # API on :3000, web on http://localhost:5173
+```
+
+## Check
+
+`npm run lint` and `npm test`. Database tests are skipped unless `TEST_DATABASE_URL` is set; they create and drop
+their own schema, but use a database you can spare.

@@ -1,5 +1,14 @@
 {
   "name": "@emr/api",
   "version": "0.1.0",
-  "private": true
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "migrate": "node src/migrate.js",
+    "load:demo": "node src/load-demo.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  }
 }

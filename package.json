@@ -3,14 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
-  "engines": { "node": ">=22" },
-  "workspaces": ["apps/*", "packages/*"],
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "lint": "eslint . --max-warnings 0",
-    "test": "node --test"
+    "test": "node --test",
+    "dev": "concurrently -k -n api,web \"npm run start -w @emr/api\" \"npm run dev -w @emr/web\"",
+    "migrate": "npm run migrate -w @emr/api",
+    "load:demo": "npm run load:demo -w @emr/api"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
+    "concurrently": "^10.1.0",
     "eslint": "9.39.5",
     "globals": "15.15.0"
   }

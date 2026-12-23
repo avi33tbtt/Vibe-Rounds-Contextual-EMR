@@ -1,0 +1,181 @@
+{
+  "expect": "/calculate/fn",
+  "form": {
+    "format": "vcei-form/1",
+    "id": "dm2-monitoring",
+    "version": "0.1.0",
+    "status": "draft",
+    "title": "Type 2 diabetes monitoring",
+    "contexts": [
+      {
+        "system": "http://snomed.info/sct",
+        "code": "44054006"
+      }
+    ],
+    "sections": [
+      {
+        "id": "glycaemia",
+        "title": "Glycaemia",
+        "fields": [
+          {
+            "id": "fpg",
+            "label": "Fasting glucose",
+            "code": {
+              "system": "http://loinc.org",
+              "code": "1558-6"
+            },
+            "record": "Observation",
+            "type": "decimal",
+            "unit": "mg/dL",
+            "audience": [
+              "emr",
+              "phr"
+            ],
+            "importance": "critical",
+            "chart": "trend",
+            "rules": [
+              {
+                "op": "<",
+                "value": 54,
+                "level": "critical",
+                "message": "Demo limit",
+                "source": null,
+                "reviewedBy": null
+              },
+              {
+                "op": ">",
+                "value": 300,
+                "level": "warning",
+                "message": "Demo limit",
+                "source": null,
+                "reviewedBy": null
+              }
+            ]
+          },
+          {
+            "id": "hba1c",
+            "label": "HbA1c",
+            "code": {
+              "system": "http://loinc.org",
+              "code": "4548-4"
+            },
+            "record": "Observation",
+            "type": "decimal",
+            "unit": "%",
+            "importance": "important",
+            "chart": "trend"
+          }
+        ]
+      },
+      {
+        "id": "body",
+        "title": "Body and blood pressure",
+        "fields": [
+          {
+            "id": "weight",
+            "label": "Weight",
+            "code": {
+              "system": "http://loinc.org",
+              "code": "29463-7"
+            },
+            "record": "Observation",
+            "type": "decimal",
+            "unit": "kg",
+            "audience": [
+              "emr",
+              "phr"
+            ],
+            "chart": "trend"
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "record": "Observation",
+            "type": "decimal",
+            "unit": "cm"
+          },
+          {
+            "id": "bmi",
+            "label": "Body mass index",
+            "code": {
+              "system": "http://loinc.org",
+              "code": "39156-5"
+            },
+            "record": "Observation",
+            "type": "decimal",
+            "unit": "kg/m2",
+            "calculate": {
+              "fn": "eval",
+              "inputs": {
+                "weight": "weight",
+                "height": "height"
+              }
+            },
+            "chart": "trend"
+          },
+          {
+            "id": "sbp",
+            "label": "Systolic blood pressure",
+            "code": {
+              "system": "http://loinc.org",
+              "code": "8480-6"
+            },
+            "record": "Observation",
+            "type": "integer",
+            "unit": "mm[Hg]",
+            "chart": "trend"
+          },
+          {
+            "id": "dbp",
+            "label": "Diastolic blood pressure",
+            "code": {
+              "system": "http://loinc.org",
+              "code": "8462-4"
+            },
+            "record": "Observation",
+            "type": "integer",
+            "unit": "mm[Hg]",
+            "chart": "trend"
+          }
+        ]
+      },
+      {
+        "id": "symptoms",
+        "title": "Symptoms",
+        "fields": [
+          {
+            "id": "hypo",
+            "label": "Low sugar episode since last visit",
+            "record": "Observation",
+            "type": "boolean",
+            "audience": [
+              "emr",
+              "phr"
+            ]
+          },
+          {
+            "id": "hypo_severity",
+            "label": "How severe",
+            "record": "Observation",
+            "type": "choice",
+            "options": [
+              {
+                "value": "self",
+                "label": "Treated by self"
+              },
+              {
+                "value": "help",
+                "label": "Needed help"
+              }
+            ],
+            "showWhen": {
+              "field": "hypo",
+              "op": "=",
+              "value": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
