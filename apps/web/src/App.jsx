@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import ConceptSearch from './ConceptSearch.jsx';
+import TerminologyAdmin from './TerminologyAdmin.jsx';
 
 export default function App() {
   const [health, setHealth] = useState('checking');
@@ -17,6 +18,7 @@ export default function App() {
       <p>Demo data only. Not for clinical use.</p>
       <p>{health}</p>
       <ConceptSearch />
+      <TerminologyAdmin />
     </main>
   );
 }

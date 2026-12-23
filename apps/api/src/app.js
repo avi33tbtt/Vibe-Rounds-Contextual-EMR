@@ -1,7 +1,8 @@
 const express = require('express');
 const { searchConcepts } = require('./concepts');
+const { terminologyRoutes } = require('./terminology/routes');
 
-function createApp({ pool } = {}) {
+function createApp({ pool, env = process.env } = {}) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -20,8 +21,12 @@ function createApp({ pool } = {}) {
     res.json({ concepts: await searchConcepts(pool, { q, system, category, limit }) });
   });
 
+  if (pool) app.use('/api/terminology', terminologyRoutes(pool, env));
+
   // never send database details to the client
   app.use((err, req, res, _next) => {
+    // 4xx messages are written by us and are safe to show
+    if (err.status >= 400 && err.status < 500) return res.status(err.status).json({ error: err.message });
     console.error(err.message);
     res.status(500).json({ error: 'server error' });
   });
