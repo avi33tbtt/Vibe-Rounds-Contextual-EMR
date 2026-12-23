@@ -6,6 +6,7 @@ import VisitHistory from './VisitHistory.jsx';
 import Templates from './Templates.jsx';
 import Signed from './Signed.jsx';
 import Prescriptions from './Prescriptions.jsx';
+import Orders from './Orders.jsx';
 import './visit.css';
 
 const FIELDS = [['complaint', 'Complaint'], ['history', 'History'], ['examination', 'Examination'], ['plan', 'Plan']];
@@ -145,6 +146,7 @@ export default function Visit({ patientId, role, onChange }) {
                 <button type="button" disabled={!problem} onClick={addProblem}>Add problem</button>
               </div>
             )}
+            <Orders key={`orders|${open.id}`} patientId={patientId} visitId={open.id} canWrite={writes} />
             <Prescriptions key={open.id} patientId={patientId} visitId={open.id} canWrite={writes} onChange={() => { load(); onChange(); }} />
           </div>
         )}
