@@ -12,6 +12,7 @@ import Documents from './Documents.jsx';
 import Visit from './Visit.jsx';
 import Queue from './Queue.jsx';
 import LabWorklist from './LabWorklist.jsx';
+import CriticalInbox from './CriticalInbox.jsx';
 import Appointments from './Appointments.jsx';
 
 const blank = { name: '', gender: '', birthDate: '', age: '', phone: '', address: '' };
@@ -48,6 +49,7 @@ export default function Patients({ role, username }) {
   return (
     <section>
       <Queue patient={open} onOpen={show} />
+      {['doctor', 'nurse'].includes(role) && <CriticalInbox role={role} onOpen={show} />}
       {['doctor', 'nurse'].includes(role) && <LabWorklist role={role} onOpen={show} />}
       <Appointments patient={open} role={role} username={username} />
       <h2>Patients</h2>

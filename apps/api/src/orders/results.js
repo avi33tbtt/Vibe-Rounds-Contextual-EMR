@@ -45,11 +45,12 @@ function resultRoutes(router, pool) {
       const order = await lockOrder(client, req.params.orderId, 'lab');
       const r = readResult(order, req.body);
       await moveOrder(client, req.user, order, ['received'], 'resulted', null);
-      await client.query(
+      const added = await client.query(
         `insert into order_result (order_id, value, value_text, unit, low, high, critical_low, critical_high, flag, range_source, entered_by)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id`,
         [order.id, r.value, r.valueText, r.unit, r.low, r.high, r.criticalLow, r.criticalHigh, r.flag, r.source, req.user.id]
       );
+      if (r.flag?.startsWith('critical')) await client.query('insert into critical_alert (result_id) values ($1)', [added.rows[0].id]);
       return r;
     });
     res.status(201).json({ flag: saved.flag, final: false });
