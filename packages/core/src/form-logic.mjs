@@ -69,3 +69,32 @@ export function checkValue(field, value, unit) {
     draft: !r.reviewedBy // shown as a draft until someone has reviewed the rule
   }));
 }
+
+// The only calculations a form can ask for. Inputs in other units give no result: nothing is converted.
+const CALCULATIONS = {
+  bmi: {
+    units: { weight: 'kg', height: 'cm' },
+    run: ({ weight, height }) => Math.round((weight / (height / 100) ** 2) * 10) / 10
+  }
+};
+
+// { field id: value } for each calculated field whose inputs are all there
+export function calculate(form, answers = {}, units = {}) {
+  const fields = new Map(fieldsOf(form).map((f) => [f.id, f]));
+  const shown = visibleIds(form, answers);
+  const results = {};
+  for (const field of fields.values()) {
+    if (!field.calculate || !shown.has(field.id)) continue;
+    const { fn, inputs } = field.calculate;
+    const given = {};
+    const ready = Object.entries(inputs).every(([name, id]) => {
+      const input = fields.get(id);
+      const value = shown.has(id) ? coerce(input, answers[id]) : undefined;
+      given[name] = value;
+      return value > 0 && String(units[id] ?? input.unit ?? '').trim() === CALCULATIONS[fn].units[name];
+    });
+    const result = ready ? CALCULATIONS[fn].run(given) : NaN;
+    if (Number.isFinite(result)) results[field.id] = result;
+  }
+  return results;
+}

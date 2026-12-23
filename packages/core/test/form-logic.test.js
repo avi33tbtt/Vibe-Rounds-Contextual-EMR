@@ -32,3 +32,12 @@ test('another unit is reported and not converted or checked', () => {
     assert.deepEqual(checkValue(fpg, 3, unit).map((f) => f.level), ['unit'], String(unit));
   }
 });
+
+const { calculate } = require('../src/form-logic.mjs');
+
+test('BMI of 80 kg and 170 cm is 27.7, and needs both in the right unit', () => {
+  assert.deepEqual(calculate(form, { weight: '80', height: '170' }), { bmi: 27.7 });
+  assert.deepEqual(calculate(form, { weight: '80' }), {});
+  assert.deepEqual(calculate(form, { weight: '80', height: '0' }), {});
+  assert.deepEqual(calculate(form, { weight: '80', height: '1.7' }, { height: 'm' }), {});
+});

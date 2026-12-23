@@ -1,9 +1,9 @@
 import Flags from './Flags.jsx';
-import { visibleIds, coerce, checkValue } from '../../../packages/core/src/form-logic.mjs';
+import { visibleIds, coerce, checkValue, calculate } from '../../../packages/core/src/form-logic.mjs';
 
-function Input({ field, value, onChange }) {
+function Input({ field, value, result, onChange }) {
   const set = (e) => onChange(e.target.value);
-  if (field.calculate) return <output aria-label={field.label}>–</output>;
+  if (field.calculate) return <output aria-label={field.label}>{result ?? '–'}</output>;
   if (field.type === 'choice' || field.type === 'boolean') {
     const options = field.type === 'choice' ? field.options : [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }];
     return (
@@ -21,17 +21,20 @@ function Input({ field, value, onChange }) {
 
 export default function FormFields({ form, answers, units, onAnswer, onUnit }) {
   const shown = visibleIds(form, answers);
+  const results = calculate(form, answers, units);
   return form.sections.map((section) => (
     <fieldset key={section.id}>
       <legend>{section.title}</legend>
       {section.fields.filter((f) => shown.has(f.id)).map((field) => (
         <p key={field.id}>
           <span>{field.label} </span>
-          <Input field={field} value={answers[field.id]} onChange={(v) => onAnswer(field.id, v)} />
+          <Input field={field} value={answers[field.id]} result={results[field.id]} onChange={(v) => onAnswer(field.id, v)} />
           {field.unit && (field.calculate
             ? <span> {field.unit}</span>
             : <input aria-label={`${field.label} unit`} size={8} value={units[field.id] ?? field.unit} onChange={(e) => onUnit(field.id, e.target.value)} />)}
-          {!field.calculate && <Flags flags={checkValue(field, coerce(field, answers[field.id]), (units[field.id] ?? field.unit)?.trim())} />}
+          <Flags flags={field.calculate
+            ? checkValue(field, results[field.id], field.unit)
+            : checkValue(field, coerce(field, answers[field.id]), (units[field.id] ?? field.unit)?.trim())} />
         </p>
       ))}
     </fieldset>

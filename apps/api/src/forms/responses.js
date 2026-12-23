@@ -1,7 +1,7 @@
 // A filled form: the answers are kept with the form version, and each answer also becomes a clinical record.
 const express = require('express');
 const crypto = require('node:crypto');
-const { fieldsOf, visibleIds, coerce, blank, checkValue } = require('@emr/core/src/form-logic.mjs');
+const { fieldsOf, visibleIds, coerce, blank, checkValue, calculate } = require('@emr/core/src/form-logic.mjs');
 const { findForm } = require('./routes');
 const { bad, text, moment } = require('../records/values');
 const { KINDS } = require('../records/kinds');
@@ -61,6 +61,11 @@ function readEntries(form, answers, units) {
     entries.push({ field, value, unit });
   }
   if (!entries.length) throw bad('Enter at least one value.');
+  // worked out here; a value sent for a calculated field is ignored
+  for (const [id, value] of Object.entries(calculate(form, answers, units))) {
+    const field = fields.get(id);
+    entries.push({ field, value, unit: field.unit });
+  }
   return entries;
 }
 

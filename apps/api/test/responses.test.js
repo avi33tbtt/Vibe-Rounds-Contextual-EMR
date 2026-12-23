@@ -63,3 +63,12 @@ test('flags are returned and kept; another unit is stored as entered', { skip },
   assert.deepEqual(rows[0], { value: 7, unit: 'mmol/L' });
   assert.deepEqual((await doctor(at)).body.responses.map((r) => r.flags.length), [1, 1]);
 });
+
+test('BMI is calculated by the server and saved; a sent value is ignored', { skip }, async (t) => {
+  const { pool, send } = await setup(t);
+  const saved = await send({ weight: 80, height: 170, bmi: 99 });
+  assert.equal(saved.body.response.answers.bmi, 27.7);
+  const { rows } = await pool.query("select value::float as value, unit from observation where code = '39156-5'");
+  assert.deepEqual(rows, [{ value: 27.7, unit: 'kg/m2' }]);
+  assert.equal((await send({ weight: 80, bmi: 30 })).body.response.answers.bmi, undefined);
+});
