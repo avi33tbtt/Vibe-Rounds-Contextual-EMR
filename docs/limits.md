@@ -22,6 +22,7 @@
   checks, and only the pairs and the one allergy group listed. They run when a prescription is issued, not when a
   medicine or an allergy is typed into the record lists (`safety-checks`).
 - A prescribed medicine stays current until its days run out; one recorded without days stays current.
+- Attached files are not scanned for malware and are held in the database, so backups grow with them. 5 MB each.
 - Units are not converted. Another unit is stored as entered and flagged (`responses`).
 - Patient-reported values are not checked by the clinic. They are marked in records, charts and exports
   (`patient-data`, `patient-charts`). The analytics apps do not filter on the mark.

@@ -8,6 +8,7 @@ import FormEntry from './FormEntry.jsx';
 import Reported from './Reported.jsx';
 import IdCard from './IdCard.jsx';
 import Merge from './Merge.jsx';
+import Documents from './Documents.jsx';
 import Visit from './Visit.jsx';
 import Queue from './Queue.jsx';
 import Appointments from './Appointments.jsx';
@@ -89,6 +90,7 @@ export default function Patients({ role, username }) {
       {open && ['doctor', 'nurse'].includes(role) && <Invite key={`invite|${open.id}`} patientId={open.id} />}
       {open && ['doctor', 'nurse'].includes(role) && <Assignments key={`assign|${open.id}`} patientId={open.id} canWrite={role === 'doctor'} />}
       {open && ['doctor', 'nurse'].includes(role) && <Visit key={`visit|${open.id}`} patientId={open.id} role={role} onChange={() => setChanges((n) => n + 1)} />}
+      {open && ['doctor', 'nurse'].includes(role) && <Documents key={`docs|${open.id}`} patientId={open.id} role={role} />}
       {open && ['doctor', 'nurse'].includes(role) && <Reported key={`reported|${open.id}|${changes}`} patientId={open.id} />}
       {open && ['doctor', 'nurse'].includes(role) && <Offers key={`${open.id}|${changes}|${saves}`} patientId={open.id} onOpen={(o) => setRequest({ ...o })} />}
       {open && ['doctor', 'nurse'].includes(role) && <FormEntry key={open.id} patientId={open.id} request={request} onSaved={() => setSaves((n) => n + 1)} />}

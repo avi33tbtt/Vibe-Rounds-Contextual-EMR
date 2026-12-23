@@ -11,7 +11,7 @@ test('every staff path needs a staff sign-in', { skip }, async (t) => {
   const person = await addPatient('patient-sec');
   const base = `/patients/${person.id}`;
   const url = `http://127.0.0.1:${server.address().port}/api`;
-  const paths = ['/patients?q=ab', base, `${base}/records/diagnosis`, `${base}/responses`, `${base}/visits`, `${base}/prescriptions`, `${base}/offers`, `${base}/recent`,
+  const paths = ['/patients?q=ab', base, `${base}/records/diagnosis`, `${base}/responses`, `${base}/visits`, `${base}/prescriptions`, `${base}/attachments`, `${base}/letters`, `${base}/offers`, `${base}/recent`,
     `${base}/reported`, `${base}/assignments`, `${base}/invite`, `${base}/trends/a/1`, '/forms', '/queue', '/visit-templates', '/concepts?q=ab', '/terminology/sources'];
   for (const path of paths) {
     assert.equal((await fetch(url + path)).status, 401, path);
@@ -44,7 +44,7 @@ test('a front desk account cannot read clinical data', { skip }, async (t) => {
   const { signIn } = await testApp(t);
   const desk = await signIn('frontdesk');
   const id = (await desk('/patients', { name: 'Synthetic Desk', gender: 'unknown', age: 40 })).body.patient.id;
-  for (const path of ['records/diagnosis', 'visits', 'prescriptions', 'responses', 'offers', 'recent', 'reported', 'assignments']) {
+  for (const path of ['records/diagnosis', 'visits', 'prescriptions', 'attachments', 'letters', 'responses', 'offers', 'recent', 'reported', 'assignments']) {
     assert.equal((await desk(`/patients/${id}/${path}`)).status, 403, path);
   }
   assert.equal((await desk('/exports', { scope: 'all' })).status, 403);
