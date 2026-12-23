@@ -9,10 +9,11 @@ const { keepOld, keptInput, isError } = require('../records/corrections');
 const { requireUser } = require('../auth/routes');
 const { audit } = require('../auth/audit');
 const { VITALS } = require('./vitals');
+const { TEXT, readText } = require('./text');
+const { signingRoutes } = require('./signing');
 
-const TEXT = ['complaint', 'history', 'examination', 'plan'];
 const NOTE = `n.encounter_id as id, n.complaint, n.history, n.examination, n.plan, to_char(e.start_date, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as start,
-  u.username as "updatedBy", n.updated_at as "updatedAt"`;
+  u.username as "updatedBy", n.updated_at as "updatedAt", n.signed_version as "signedVersion"`;
 const FROM = 'from visit_note n join encounter e on e.fhir_resource_id = n.encounter_id join app_user u on u.id = n.updated_by';
 const LIVE = `coalesce(e.json_content ->> 'status', '') <> 'entered-in-error'`;
 
@@ -53,6 +54,10 @@ function readVitals(given = {}) {
     return [{ vital, value }];
   });
 }
+
+const unsigned = (visit) => {
+  if (visit.signedVersion) throw bad('This visit is signed. Amend it instead.', 409);
+};
 
 // a changed value is a correction, so the earlier one stays in the record history
 async function saveVitals(db, user, patientId, visitId, given) {
@@ -109,6 +114,7 @@ function visitRoutes(pool) {
     const patient = await findPatient(pool, req.params.id);
     await inTransaction(pool, async (client) => {
       const visit = await findVisit(client, patient.id, req.params.visitId, 'for update of n');
+      unsigned(visit);
       await saveVitals(client, req.user, patient.id, visit.id, req.body?.vitals);
       await audit(client, req.user, 'visit.vitals', { id: visit.id });
     });
@@ -117,13 +123,10 @@ function visitRoutes(pool) {
 
   router.post('/:visitId/note', doctor, async (req, res) => {
     const patient = await findPatient(pool, req.params.id);
-    const values = TEXT.map((name) => {
-      const value = req.body?.[name] ?? '';
-      if (typeof value !== 'string' || value.length > 5000) throw bad(`The ${name} is text of up to 5000 characters.`);
-      return value.trim();
-    });
+    const values = readText(req.body);
     await inTransaction(pool, async (client) => {
       const visit = await findVisit(client, patient.id, req.params.visitId, 'for update of n');
+      unsigned(visit);
       await client.query(
         `update visit_note set ${TEXT.map((name, i) => `${name} = $${i + 3}`).join(', ')}, updated_by = $2, updated_at = now() where encounter_id = $1`,
         [visit.id, req.user.id, ...values]
@@ -133,7 +136,9 @@ function visitRoutes(pool) {
     res.json({ visit: await findVisit(pool, patient.id, req.params.visitId) });
   });
 
+  signingRoutes(router, pool, doctor, { findVisit, visitVitals });
+
   return router;
 }
 
-module.exports = { visitRoutes, findVisit, addRecord, TEXT };
+module.exports = { visitRoutes, findVisit, addRecord };

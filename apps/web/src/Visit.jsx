@@ -3,6 +3,8 @@ import { api } from './api.js';
 import { summary } from './record-kinds.js';
 import ConceptPicker from './ConceptPicker.jsx';
 import VisitHistory from './VisitHistory.jsx';
+import Templates from './Templates.jsx';
+import Signed from './Signed.jsx';
 import './visit.css';
 
 const FIELDS = [['complaint', 'Complaint'], ['history', 'History'], ['examination', 'Examination'], ['plan', 'Plan']];
@@ -18,6 +20,7 @@ export default function Visit({ patientId, role, onChange }) {
   const [vitals, setVitals] = useState({});
   const [problem, setProblem] = useState();
   const [message, setMessage] = useState('');
+  const [reason, setReason] = useState('');
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -40,6 +43,27 @@ export default function Visit({ patientId, role, onChange }) {
     setNote(Object.fromEntries(FIELDS.map(([key]) => [key, found.visit[key]])));
     setVitals(Object.fromEntries(Object.entries(found.vitals).map(([key, v]) => [key, String(v.value)])));
   };
+  const signed = Boolean(open?.signedVersion);
+  // copied text goes only into empty boxes, and is not saved until the doctor saves it
+  const fill = (from) => setNote((now) => Object.fromEntries(FIELDS.map(([key]) => [key, now[key] || from[key] || ''])));
+  const last = list.visits.find((v) => v.id !== open?.id && FIELDS.some(([key]) => v[key]));
+  const repeat = () => {
+    fill(last);
+    setMessage(`Text copied from ${new Date(last.start).toLocaleDateString('en-CA')}. Check it before saving. Vitals are never copied.`);
+  };
+  const saveAll = async () => {
+    await api(`${base}/visits/${open.id}/vitals`, { vitals });
+    if (writes) await api(`${base}/visits/${open.id}/note`, note);
+  };
+  const sign = () => run(async () => {
+    if (!window.confirm('Sign this visit? Later changes are kept as amendments.')) return;
+    await saveAll();
+    await api(`${base}/visits/${open.id}/sign`, {});
+    await load();
+    await show(open.id);
+    onChange();
+    setMessage('Signed.');
+  });
   const start = () => run(async () => {
     const { id } = await api(`${base}/visits`, {});
     await load();
@@ -48,8 +72,11 @@ export default function Visit({ patientId, role, onChange }) {
   const save = (e) => {
     e.preventDefault();
     run(async () => {
-      await api(`${base}/visits/${open.id}/vitals`, { vitals });
-      if (writes) await api(`${base}/visits/${open.id}/note`, note);
+      if (!signed) await saveAll();
+      else {
+        await api(`${base}/visits/${open.id}/amend`, { ...note, reason, version: open.signedVersion });
+        setReason('');
+      }
       await load();
       await show(open.id);
       onChange();
@@ -85,8 +112,15 @@ export default function Visit({ patientId, role, onChange }) {
         </aside>
         {open && (
           <div>
+            {signed && <Signed key={`${open.id}|${open.signedVersion}`} path={`${base}/visits/${open.id}`} />}
+            {writes && !signed && (
+              <>
+                <button type="button" disabled={!last} onClick={repeat}>Repeat last visit</button>
+                <Templates note={note} onUse={fill} />
+              </>
+            )}
             <form onSubmit={save} onKeyDown={keys} aria-label="Visit note">
-              <fieldset>
+              <fieldset disabled={signed}>
                 <legend>Vitals</legend>
                 {list.vitals.map((v) => (
                   <label key={v.key}>{v.label} ({v.unit}) <input type="number" step="any" min={v.min} max={v.max}
@@ -99,9 +133,12 @@ export default function Visit({ patientId, role, onChange }) {
                     onChange={(e) => setNote({ ...note, [key]: e.target.value })} />
                 </label>
               ))}
-              <button>Save visit (Ctrl+S)</button>
+              {signed && writes && <label className="note">Reason for amendment <input value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} required /></label>}
+              {!signed && <button>Save visit (Ctrl+S)</button>}
+              {signed && writes && <button>Save amendment</button>}
+              {!signed && writes && <button type="button" onClick={sign}>Sign visit</button>}
             </form>
-            {writes && (
+            {writes && !signed && (
               <div>
                 <ConceptPicker label="Add a problem" value={problem} onChange={setProblem} required={false} />
                 <button type="button" disabled={!problem} onClick={addProblem}>Add problem</button>
