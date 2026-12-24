@@ -19,6 +19,10 @@ test('codes match the RFC 6238 example and work once', () => {
 
 test('HTTPS is served with a certificate, and plain HTTP stays on this machine', async (t) => {
   assert.throws(() => createServer(() => {}, '0.0.0.0', {}), /EMR_TLS_CERT/);
+  // a hosting proxy ends TLS in front of the server
+  for (const env of [{ RENDER: 'true' }, { EMR_BEHIND_PROXY: 'on' }]) {
+    assert.doesNotThrow(() => createServer(() => {}, '0.0.0.0', env));
+  }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'emr-tls-'));
   t.after(() => fs.rmSync(dir, { recursive: true }));
   const env = { EMR_TLS_CERT: path.join(dir, 'cert.pem'), EMR_TLS_KEY: path.join(dir, 'key.pem') };

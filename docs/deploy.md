@@ -24,6 +24,12 @@ For a demo, use `npm run seed:demo` in place of `create:user` (see the README).
 - Keep the variables in a file only the service account can read, never in the repo. Run it under a service
   manager that restarts it.
 
+## Hosting behind a TLS proxy (Render)
+
+On Render (`RENDER=true`), or with `EMR_BEHIND_PROXY=on`, the API listens on 0.0.0.0 over HTTP, sends the sign-in
+cookie over HTTPS only and serves `apps/web/dist`. Use it only where nothing but the HTTPS proxy can reach the port.
+Set `DATABASE_URL`, and `EMR_PASSWORD` for the demo seed. **Demo data only.**
+
 ## Upgrade
 
 ```sh

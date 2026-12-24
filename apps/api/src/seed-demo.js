@@ -82,6 +82,10 @@ if (require.main === module) {
   migrate(pool)
     .then(() => seedDemo(pool, process.env.EMR_PASSWORD))
     .then(({ users, patients }) => console.log(`loaded ${patients.length} synthetic patients; sign in as ${users.join(', ')} with EMR_PASSWORD (patient app: demo-patient)`))
-    .catch((err) => { console.error(err.message); process.exitCode = 1; })
+    .catch((err) => {
+      console.error(err.message);
+      // a restart finds the demo data already loaded, which is not a failure
+      if (!err.message.startsWith('Demo data is already here')) process.exitCode = 1;
+    })
     .finally(() => pool.end());
 }
