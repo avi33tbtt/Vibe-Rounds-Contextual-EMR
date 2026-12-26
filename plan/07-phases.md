@@ -20,7 +20,8 @@ Listed in working order. IDs E0 to E7 are unchanged so links from other repos st
 | 14 | E13 | Billing and pharmacy |
 | 15 | E14 | Administration and reports |
 | 16 | E15 | Production hardening |
-| 17 | E16 | Go-live gates |
+| 17 | E17 | Narrative (free text) records |
+| 18 | E16 | Go-live gates |
 
 E0 to E7 give the contextual EMR demo. E9 to E15 make it a product. E16 gates real patient data.
 VCEI P10 can run beside E0 to E2; E5 needs it and the Marketplace change. The PHR starts after E6, CIP later.

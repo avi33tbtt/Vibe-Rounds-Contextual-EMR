@@ -16,5 +16,6 @@ Keep each doc file under about 100 lines and open only the file a task needs.
 | Limits and open decisions | [plan/08-decisions.md](plan/08-decisions.md) |
 | Product scope | [plan/09-product.md](plan/09-product.md) |
 | Terminology | [plan/10-terminology.md](plan/10-terminology.md) |
+| Narrative (free text) | [plan/11-narrative.md](plan/11-narrative.md) |
 
 To do tasks, start with [AGENT.md](AGENT.md). State: [tracker/STATUS.md](tracker/STATUS.md).
